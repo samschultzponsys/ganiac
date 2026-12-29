@@ -19,7 +19,7 @@ Phase 1 (test APK) is built. **Do not start Phase 2 until the owner reports the 
 - **Effects are never attached to session 0 or below**; `GainEffect.create` refuses.
 - **No AppCompat or Compose.** The only runtime dependency is the Kotlin standard library.
 - **Repo name** is `ganiac`; the app is Gainiac. `UPDATE_REPO` in `app/build.gradle.kts` is the only place it matters. GitHub redirects after a rename.
-- **Icon**: the owner rejected the first design (a G-shaped knob). Option 2 in `docs/icon-options.png` is a stand-in until they pick. App files: `ic_launcher_foreground.xml`, `ic_notification.xml`, `icon_*` colours. Repo files: `docs/icon.svg`, `icon-512.png`, `social-preview.png`.
+- **Icon**: the owner picked "Loud bolt" (white speaker, yellow bolt, red tile). App files: `ic_launcher_foreground.xml`, `ic_notification.xml`, `icon_*` colours. Repo files: `docs/icon.svg`, `icon-512.png`, `social-preview.png`.
 
 ## Layout
 

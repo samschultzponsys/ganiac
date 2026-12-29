@@ -8,6 +8,6 @@
     <color name="text_dim">#525A68</color>
     <color name="accent">#8F5A00</color>
     <color name="warning">#B3261E</color>
-    <color name="icon_background">#10141C</color>
-    <color name="icon_accent">#FF3B4E</color>
+    <color name="icon_background">#E8304A</color>
+    <color name="icon_accent">#FFD23F</color>
 </resources>
