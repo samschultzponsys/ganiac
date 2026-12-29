@@ -14,12 +14,16 @@ import kotlin.math.pow
 import kotlin.math.sin
 
 class ToneActivity : Activity() {
+    // Fields, or garbage collection stops the tone.
+    private lateinit var track: AudioTrack
+    private lateinit var meter: Visualizer
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val rate = 48000
         val amplitude = 32767 * 10.0.pow(-24 / 20.0)
         val samples = ShortArray(rate * 2) { i -> (amplitude * sin(2 * PI * 440 * (i / 2) / rate)).toInt().toShort() }
-        val track = AudioTrack.Builder()
+        track = AudioTrack.Builder()
             .setAudioAttributes(AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA).setContentType(AudioAttributes.CONTENT_TYPE_MUSIC).build())
             .setAudioFormat(AudioFormat.Builder().setEncoding(AudioFormat.ENCODING_PCM_16BIT).setSampleRate(rate).setChannelMask(AudioFormat.CHANNEL_OUT_STEREO).build())
             .setBufferSizeInBytes(samples.size * 2)
@@ -31,7 +35,7 @@ class ToneActivity : Activity() {
         Log.i(TAG, "session ${track.audioSessionId}")
 
         // The fixture may look at the whole output mix. Gainiac itself never touches session 0.
-        val meter = Visualizer(0)
+        meter = Visualizer(0)
         meter.measurementMode = Visualizer.MEASUREMENT_MODE_PEAK_RMS
         meter.scalingMode = Visualizer.SCALING_MODE_AS_PLAYED
         meter.enabled = true

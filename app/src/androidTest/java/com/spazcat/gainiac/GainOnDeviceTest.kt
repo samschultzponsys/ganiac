@@ -91,11 +91,17 @@ class GainOnDeviceTest {
         }
         app.engine.setKind(EffectKind.DYNAMICS)
         gain(12)
+        shell("input tap 320 200") // the first session row
         screenshot("2-gain-on")
+        shell("cmd uimode night yes")
+        SystemClock.sleep(1500)
+        screenshot("3-gain-on-dark")
 
         app.engine.setControl(TONE, AppControl(false, 12))
         waitFor("release") { toneRow()?.effect == null }
         assertEquals("audio returns to stock", stock, level(), 0.5)
+        app.startActivity(Intent(app, ChangelogActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        screenshot("4-changelog")
 
         gain(6)
         GainService.stop(app)

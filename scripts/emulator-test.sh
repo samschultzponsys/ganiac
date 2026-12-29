@@ -14,6 +14,7 @@ adb shell wm size 1280x720; adb shell wm density 160
 adb install -r app/build/outputs/apk/release/app-release.apk
 adb install -r app/build/outputs/apk/androidTest/release/app-release-androidTest.apk
 adb install -r tonefixture/build/outputs/apk/debug/tonefixture-debug.apk
+adb shell pm grant $pkg android.permission.POST_NOTIFICATIONS 2>/dev/null || true
 adb shell media volume --stream 3 --set 15 || true
 
 adb shell am instrument -w -e class $pkg.GainOnDeviceTest $runner | tee results/gain.txt
