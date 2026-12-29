@@ -4,7 +4,7 @@
 
 Applies a fixed gain to each media app on an Android car head unit, so Emby, YouTube and YouTube Music play at about the same loudness.
 
-**Status: Phase 1, a test version.** It answers one question: does this head unit let one app change another app's volume? Gain levels are not saved yet.
+**Status: Phase 1, a test version.** It answers one question: does this head unit let one app change another app's volume? Gain levels are remembered, but nothing is switched on by itself yet.
 
 > [!CAUTION]
 > Set levels while parked. Start with the head unit volume low when you test a boost.
@@ -70,6 +70,25 @@ Names differ between Eonon ROMs. Look for these and allow Gainiac in each one yo
 - **Theme**: same as system, dark or light.
 - The version number opens the changelog and updates. A dot beside it means a new version is ready. Automatic checks can be turned off there.
 
+## Calibrate
+
+**Calibrate** (beside Rescan) matches your apps to each other. Do it while parked.
+
+1. Tap **Start**. The first time, tap **Allow measuring** first (see below).
+2. Open the app that already sounds right and play something typical. The other apps are matched to this one.
+3. Gainiac waits for the sound to settle, listens for at least 15 seconds, then asks **Is this the right level?** over the top of that app. Set the car volume where you like it and tap **Yes**.
+4. Open the next app. Gainiac suggests a gain and applies it so you can hear it. Adjust with **-1 dB** and **+1 dB**, then tap **Yes**. Repeat for each app.
+5. Go back to Gainiac and tap **Finish and save**. **Cancel and undo** puts everything back.
+
+Good to know:
+
+- Play similar things in each app, such as the same song. A quiet film scene and a loud song measure very differently.
+- The question waits as long as you need. Changing the volume while it listens starts the reading again.
+- If you match an app with the car volume instead, Gainiac works out the gain and asks you to turn the volume back. This only works if the head unit's knob moves Android's own volume.
+- If one app needs a lot of boost, Gainiac offers to lower all apps by the same amount, so loud moments are not squashed.
+- If the pop-up does not appear, allow notifications for Gainiac, or answer on the Calibrate screen.
+- **Measuring needs the microphone permission**, because Android requires it to read how loud an app is. The microphone is not used and nothing is recorded. If you say no, or the head unit blocks it, you calibrate by ear with the same steps.
+
 ## In-car test checklist
 
 1. Install and grant `DUMP`.
@@ -79,7 +98,8 @@ Names differ between Eonon ROMs. Look for these and allow Gainiac in each one yo
 5. Is audio still in sync with video?
 6. Repeat with YouTube and YouTube Music.
 7. Turn the effect off. Does the sound return to normal?
-8. Save the log. Do this while Emby is playing with the effect on, so the log shows it.
+8. Run **Calibrate** with two apps. Does it show a level while it listens? Does the question pop up over the other app? Do the apps match afterwards?
+9. Save the log. Do this while Emby is playing with the effect on, so the log shows it.
 
 If nothing gets louder at step 3, turn on **Use LoudnessEnhancer instead** and try again before saving the log.
 
@@ -113,6 +133,7 @@ No ads, analytics or accounts. The app contacts only GitHub, and only to check f
 |---|---|
 | `DUMP` | See which app owns which audio session. Granted by you over adb |
 | `MODIFY_AUDIO_SETTINGS` | Attach the gain effect |
+| `RECORD_AUDIO` | Optional. Read how loud an app is during calibration. Nothing is recorded |
 | `QUERY_ALL_PACKAGES` | Show app names |
 | `FOREGROUND_SERVICE`, `POST_NOTIFICATIONS` | Keep the effect on while another app is open |
 | `INTERNET`, `REQUEST_INSTALL_PACKAGES`, `UPDATE_PACKAGES_WITHOUT_USER_ACTION` | In-app updates only |

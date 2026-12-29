@@ -4,7 +4,7 @@ Working notes for the next session. No GitHub issues exist yet.
 
 ## State
 
-Phase 1 (test APK) is released as 0.1. **Do not start Phase 2 until the owner reports the in-car results.** They will send a log saved by the app.
+Phase 1 (test APK) is released. 0.2 adds calibration, which the owner asked for before the in-car test. **Do not start Phase 2 until the owner reports the in-car results.** They will send a log saved by the app.
 
 Emulator test, 2026-12-29, Android 10, 11, 12, 13 and 14: all pass. +6, +12 and -10 dB were measured exactly on another app's audio, turning off and stopping return to stock, and self-update keeps `DUMP`. If one version fails with "could not connect to TCP port 5554", the emulator download broke; rerun that job.
 
@@ -18,9 +18,12 @@ Not tested anywhere: the GitHub download half of the updater against a real newe
 - **versionCode = run number of `build.yml`.** Do not rename or recreate that workflow file: the counter would restart at 1 and updates would be refused.
 - **Session sources.** `audio` is best on Android 12+ because it prints session, UID and state on one line. On 10/11 it has no session ID, so `media.audio_policy` (session and UID) and `media.audio_flinger` (session and PID) are joined. All three are read and merged on every version. Formats were checked against AOSP 10 to 14 source.
 - **No code from RootlessJamesDSP** (GPL-3.0). It was not consulted; everything comes from AOSP.
-- **Gain is set per app, not per session**, so it survives the new session each video creates. Kept in memory only in Phase 1.
+- **Gain is set per app, not per session**, so it survives the new session each video creates. Saved since 0.2, but every app starts switched off until the in-car test proves the effect safe.
 - **DynamicsProcessing variant** must be `FAVOR_FREQUENCY_RESOLUTION`. AOSP rejects the other one with "bad parameter value". Found by the emulator test.
 - **Effects are never attached to session 0 or below**; `GainEffect.create` refuses.
+- **Calibration** (`calibrate/`). `Calibrator` is a pure state machine with unit tests; `CalibrationController` feeds it. Levels come from `Visualizer` on the app's own session, never session 0. AOSP runs Visualizer first in the chain, and DynamicsProcessing takes over the volume step, so readings do not depend on the volume. LoudnessEnhancer does not, so the volume is subtracted there. Apps are always measured at 0 dB.
+- **The question is a heads-up notification**, not an overlay, because an overlay needs another special grant.
+- **The service takes the microphone type only while calibrating**, since Android 11+ may block background metering without it.
 - **No AppCompat or Compose.** The only runtime dependency is the Kotlin standard library.
 - **Repo name** is `ganiac`; the app is Gainiac. `UPDATE_REPO` in `app/build.gradle.kts` is the only place it matters. GitHub redirects after a rename.
 - **Icon**: the owner picked "Loud bolt" (white speaker, yellow bolt, red tile). App files: `ic_launcher_foreground.xml`, `ic_notification.xml`, `icon_*` colours. Repo files: `docs/icon.svg`, `icon-512.png`, `social-preview.png`.
@@ -31,10 +34,11 @@ Not tested anywhere: the GitHub download half of the updater against a real newe
 - `audio/DumpReader.kt` reads a service dump through its binder, then `dumpsys` as fallback
 - `audio/GainEffect.kt`, `SessionEffect.kt` one effect, its ramp and its error handling
 - `audio/GainEngine.kt` scanning and matching effects to sessions
+- `calibrate/` calibration steps, level meter and pop-up
 - `update/` GitHub release check, download, install
 - `tonefixture/` and `scripts/emulator-test.sh` emulator proof, never shipped
 
 ## Open
 
 - Does the Eonon ROM honour the effect at all? Only the car can answer.
-- Phase 2: saved levels, boot start, sleep/wake recovery, app picker, import/export. Also restart after self-update (`MY_PACKAGE_REPLACED`).
+- Phase 2: switching saved levels on automatically, boot start, sleep/wake recovery, app picker, import/export. Also restart after self-update (`MY_PACKAGE_REPLACED`).
