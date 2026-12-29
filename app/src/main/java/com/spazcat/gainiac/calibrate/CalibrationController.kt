@@ -19,10 +19,18 @@ class CalibrationController(context: Context, private val engine: GainEngine) {
     private val meter = LevelMeter()
     private val listeners = mutableSetOf<() -> Unit>()
     private var before: Map<String, AppControl> = emptyMap()
+    private val touched = mutableSetOf<String>()
 
     var calibrator: Calibrator? = null
         private set
     val active get() = calibrator != null
+
+    /** True while the Calibrate screen is showing. It asks the question itself, so no pop-up is needed. */
+    var screenOpen = false
+        set(value) {
+            field = value
+            changed()
+        }
 
     /** The live level of the app being listened to, or null if it cannot be measured. */
     var liveDb: Float? = null
@@ -59,7 +67,11 @@ class CalibrationController(context: Context, private val engine: GainEngine) {
         if (active || !engine.state.running) return
         AppLog.add("Calibration started")
         before = engine.state.controls
-        calibrator = Calibrator { app, gain -> engine.setControl(app.key, AppControl(true, gain)) }
+        touched.clear()
+        calibrator = Calibrator { app, gain ->
+            touched += app.key
+            engine.setControl(app.key, AppControl(true, gain))
+        }
         tick.run()
     }
 
@@ -98,7 +110,7 @@ class CalibrationController(context: Context, private val engine: GainEngine) {
         meter.release()
         liveDb = null
         calibrator = null
-        for (app in engine.state.controls.keys - keep) engine.setControl(app, before[app] ?: AppControl())
+        for (app in touched - keep) engine.setControl(app, before[app] ?: AppControl())
         changed()
     }
 

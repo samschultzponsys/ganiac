@@ -26,7 +26,7 @@ class CalibrationPrompt(private val context: Context) {
     }
 
     fun update(controller: CalibrationController) {
-        val step = controller.calibrator?.step
+        val step = controller.calibrator?.step?.takeUnless { controller.screenOpen }
         val asking = step is Step.Confirm || step is Step.RestoreVolume
         if (step == shown) return
         // A new question pops up again. Moving the level by 1 dB only updates the one on screen.

@@ -98,8 +98,13 @@ class CalibrationOnDeviceTest {
         main { app.calibration.nudge(-1); app.calibration.accept(); app.calibration.finish() }
 
         waitFor("saved levels") { Prefs(app).gains.let { it[LOUD] == 0 && it[QUIET] == 9 } }
-        val control = app.engine.state.controls.getValue(QUIET)
-        assertTrue("$control", control.enabled && control.gainDb == 9)
+        waitFor("the level to be in use") { app.engine.state.controls[QUIET].let { it != null && it.enabled && it.gainDb == 9 } }
+
+        // Cancelling puts back the saved level, whatever was being tried.
+        main { app.calibration.start() }
+        waitFor("a second round") { step() is Step.Listening }
+        main { app.calibration.cancel() }
+        waitFor("the level to be restored") { app.engine.state.controls[QUIET].let { it != null && it.enabled && it.gainDb == 9 } }
         note("saved: ${Prefs(app).gains}")
         for (pkg in listOf(LOUD, QUIET)) shell("am force-stop $pkg")
     }

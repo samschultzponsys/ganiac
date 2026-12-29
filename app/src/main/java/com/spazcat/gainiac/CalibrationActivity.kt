@@ -41,10 +41,12 @@ class CalibrationActivity : Activity() {
     override fun onStart() {
         super.onStart()
         controller.observe(onChange)
+        controller.screenOpen = true
     }
 
     override fun onStop() {
         controller.stopObserving(onChange)
+        controller.screenOpen = false
         super.onStop()
     }
 
