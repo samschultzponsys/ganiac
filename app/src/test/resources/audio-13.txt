@@ -1,0 +1,17 @@
+
+PlaybackActivityMonitor dump time: 3:21:33 PM
+
+  playback listeners:
+ (S)com.android.server.audio.X@1
+
+  players:
+  AudioPlaybackConfiguration piid:7 deviceId:0 type:android.media.SoundPool u/pid:1000/1450 state:idle attr:AudioAttributes: usage=USAGE_ASSISTANCE_SONIFICATION content=CONTENT_TYPE_SONIFICATION flags=0x800 tags= bundle=null sessionId:0
+  AudioPlaybackConfiguration piid:311 deviceId:2 type:android.media.AudioTrack u/pid:10123/4567 state:started attr:AudioAttributes: usage=USAGE_MEDIA content=CONTENT_TYPE_MOVIE flags=0x800 tags= bundle=null sessionId:1001
+  AudioPlaybackConfiguration piid:319 deviceId:2 type:android.media.AudioTrack u/pid:10130/4700 state:paused attr:AudioAttributes: usage=USAGE_MEDIA content=CONTENT_TYPE_MUSIC flags=0x800 tags= bundle=null sessionId:1009
+  AudioPlaybackConfiguration piid:320 deviceId:2 type:android.media.AudioTrack u/pid:10130/4700 state:released attr:AudioAttributes: usage=USAGE_MEDIA content=CONTENT_TYPE_MUSIC flags=0x800 tags= bundle=null sessionId:1017
+
+  ducked players piids:
+
+Events log: playback activity as reported through PlayerBase
+12-29 15:20:01:123 new player piid:311 uid/pid:10123/4567 type:android.media.AudioTrack attr:AudioAttributes: usage=USAGE_MEDIA session:1001
+12-29 15:20:02:123 player piid:311 state:started

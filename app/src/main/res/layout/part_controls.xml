@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" style="@style/Card">
+    <TextView android:id="@+id/selected_title" style="@style/Body" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/select_session" android:textSize="20sp" />
+    <TextView android:id="@+id/selected_note" style="@style/Dim" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/selected_note" />
+    <Switch android:id="@+id/effect_switch" style="@style/Body" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="64dp" android:text="@string/effect_switch" android:textSize="18sp" />
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:baselineAligned="false" android:gravity="center_vertical" android:orientation="horizontal">
+        <TextView style="@style/Body" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:text="@string/gain" android:textSize="18sp" />
+        <TextView android:id="@+id/gain_value" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textColor="@color/accent" android:textSize="34sp" android:textStyle="bold" />
+    </LinearLayout>
+    <LinearLayout android:layout_width="match_parent" android:layout_height="72dp" android:gravity="center_vertical" android:orientation="horizontal">
+        <Button android:id="@+id/gain_down" android:layout_width="64dp" android:layout_height="64dp" android:background="@drawable/round_button" android:contentDescription="@string/gain_down" android:stateListAnimator="@null" android:text="−" android:textColor="@color/text" android:textSize="28sp" />
+        <SeekBar android:id="@+id/gain_slider" android:layout_width="0dp" android:layout_height="64dp" android:layout_weight="1" android:contentDescription="@string/gain" android:max="40" android:progress="20" />
+        <Button android:id="@+id/gain_up" android:layout_width="64dp" android:layout_height="64dp" android:background="@drawable/round_button" android:contentDescription="@string/gain_up" android:stateListAnimator="@null" android:text="+" android:textColor="@color/text" android:textSize="28sp" />
+    </LinearLayout>
+    <TextView android:id="@+id/output_warning" style="@style/Dim" android:layout_width="match_parent" android:layout_height="wrap_content" android:textColor="@color/warning" android:visibility="gone" />
+    <TextView style="@style/Heading" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:text="@string/effect_status" />
+    <TextView android:id="@+id/effect_status" style="@style/Body" android:layout_width="match_parent" android:layout_height="wrap_content" android:textIsSelectable="true" />
+    <TextView style="@style/Dim" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/status_hint" />
+    <Switch android:id="@+id/loudness_switch" style="@style/Body" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="4dp" android:minHeight="64dp" android:text="@string/loudness_switch" />
+</LinearLayout>

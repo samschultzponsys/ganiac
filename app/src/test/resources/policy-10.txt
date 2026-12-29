@@ -1,0 +1,21 @@
+
+AudioPolicyManager: 0xe8a1c000
+Outputs dump:
+- Output 13 dump:
+ AudioTrack clients:
+  Client 1:
+  - Port Id: 45 Session Id: 1001 UID: 10123
+  - Format: 00000001 Sampling rate: 48000 Channels: 00000003
+  - Attributes: { Content type: AUDIO_CONTENT_TYPE_MOVIE Usage: AUDIO_USAGE_MEDIA }
+  - Preferred Device Id: 00000000
+  - State: Active
+  - Stream: 3 flags: 00000000
+  Client 2:
+  - Port Id: 52 Session Id: 1009 UID: 10130
+  - Format: 00000001 Sampling rate: 48000 Channels: 00000003
+  - State: Inactive
+Inputs dump:
+- Input 30 dump:
+  Client 1:
+  - Port Id: 60 Session Id: 2001 UID: 10200
+  - State: Active

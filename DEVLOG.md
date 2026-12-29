@@ -1,0 +1,35 @@
+# Devlog
+
+Working notes for the next session. No GitHub issues exist yet.
+
+## State
+
+Phase 1 (test APK) is built. **Do not start Phase 2 until the owner reports the in-car results.** They will send a log saved by the app.
+
+## Decisions
+
+- **INTERNET permission.** The spec said none, then required in-app updates, which cannot work without it. It is used only in `update/`.
+- **Build on push.** The spec asks for it, so it overrides the CLAUDE.md default. The repo is public, so Actions minutes are free. Docs-only pushes are skipped.
+- **Debug-signed releases are pre-releases.** `releases/latest` skips them, so the updater never offers an APK that cannot install. Publishing again after the secrets exist replaces the APK on the same tag.
+- **versionCode = run number of `build.yml`.** Do not rename or recreate that workflow file: the counter would restart at 1 and updates would be refused.
+- **Session sources.** `audio` is best on Android 12+ because it prints session, UID and state on one line. On 10/11 it has no session ID, so `media.audio_policy` (session and UID) and `media.audio_flinger` (session and PID) are joined. All three are read and merged on every version. Formats were checked against AOSP 10 to 14 source.
+- **No code from RootlessJamesDSP** (GPL-3.0). It was not consulted; everything comes from AOSP.
+- **Gain is set per app, not per session**, so it survives the new session each video creates. Kept in memory only in Phase 1.
+- **Effects are never attached to session 0 or below**; `GainEffect.create` refuses.
+- **No AppCompat or Compose.** The only runtime dependency is the Kotlin standard library.
+- **Repo name** is `ganiac`; the app is Gainiac. `UPDATE_REPO` in `app/build.gradle.kts` is the only place it matters. GitHub redirects after a rename.
+- **Icon**: option A in `docs/icon-options.png` is in use until the owner picks.
+
+## Layout
+
+- `audio/SessionDumpParser.kt` pure parser, unit tested against `app/src/test/resources`
+- `audio/DumpReader.kt` reads a service dump through its binder, then `dumpsys` as fallback
+- `audio/GainEffect.kt`, `SessionEffect.kt` one effect, its ramp and its error handling
+- `audio/GainEngine.kt` scanning and matching effects to sessions
+- `update/` GitHub release check, download, install
+- `tonefixture/` and `scripts/emulator-test.sh` emulator proof, never shipped
+
+## Open
+
+- Does the Eonon ROM honour the effect at all? Only the car can answer.
+- Phase 2: saved levels, boot start, sleep/wake recovery, app picker, import/export. Also restart after self-update (`MY_PACKAGE_REPLACED`).

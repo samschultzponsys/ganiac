@@ -1,0 +1,133 @@
+name: Build
+
+on:
+  push:
+    branches: ["**"]
+    tags: ["v*"]
+    # Docs do not change the app. CHANGELOG.md does: it is shown inside it.
+    paths-ignore: ["README.md", "DEVLOG.md", "CLAUDE.md", "LICENSE", "NOTICE", "docs/**", ".claude/**", ".github/workflows/emulator-test.yml"]
+  workflow_dispatch:
+    inputs:
+      release:
+        description: Publish this build as a GitHub Release
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-${{ github.ref }}-${{ inputs.release && 'release' || 'build' }}
+  cancel-in-progress: ${{ !inputs.release && !startsWith(github.ref, 'refs/tags/') }}
+
+env:
+  # Rises by itself on every run, so a newer build always installs over an older one.
+  GAINIAC_VERSION_CODE: ${{ github.run_number }}
+  RELEASE: ${{ inputs.release || startsWith(github.ref, 'refs/tags/') }}
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: write # only used by the release step
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Read the version
+        run: |
+          version=$(sed -n 's/^gainiacVersion=//p' gradle.properties)
+          [[ "$version" =~ ^[0-9]+\.[0-9]$ ]] || { echo "::error::gainiacVersion must look like 1.2"; exit 1; }
+          if [[ "$GITHUB_REF" == refs/tags/* && "$GITHUB_REF_NAME" != "v$version" ]]; then
+            echo "::error::Tag $GITHUB_REF_NAME does not match gainiacVersion=$version in gradle.properties"; exit 1
+          fi
+          echo "VERSION=$version" >> "$GITHUB_ENV"
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: gradle/actions/setup-gradle@v6
+
+      - name: Unit tests and lint
+        run: ./gradlew testReleaseUnitTest lintRelease
+
+      - name: Load the signing key
+        env:
+          KEYSTORE_BASE64: ${{ secrets.GAINIAC_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.GAINIAC_KEYSTORE_PASSWORD }}
+        run: |
+          if [[ -n "$KEYSTORE_BASE64" && -n "$KEYSTORE_PASSWORD" ]]; then
+            umask 077
+            printf '%s' "$KEYSTORE_BASE64" | tr -d ' \r\n' | base64 -d > "$RUNNER_TEMP/gainiac.p12"
+            echo "GAINIAC_KEYSTORE_FILE=$RUNNER_TEMP/gainiac.p12" >> "$GITHUB_ENV"
+            echo "SIGNED=true" >> "$GITHUB_ENV"
+          else
+            echo "SIGNED=false" >> "$GITHUB_ENV"
+          fi
+
+      - name: Build the APK
+        env:
+          GAINIAC_KEYSTORE_PASSWORD: ${{ secrets.GAINIAC_KEYSTORE_PASSWORD }}
+        run: |
+          ./gradlew assembleRelease
+          mkdir -p out
+          cp app/build/outputs/apk/release/app-release.apk "out/gainiac-$VERSION.apk"
+
+      - name: Remove the signing key
+        if: always()
+        run: rm -f "$RUNNER_TEMP/gainiac.p12"
+
+      - name: Summary
+        run: |
+          apksigner=$(ls "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -1)
+          cert=$("$apksigner" verify --print-certs "out/gainiac-$VERSION.apk" | sed -n 's/.*certificate SHA-256 digest: //p' | head -1)
+          {
+            echo "## Gainiac $VERSION (build $GAINIAC_VERSION_CODE)"
+            echo
+            if [[ "$SIGNED" == true ]]; then
+              echo "Signed with your permanent key."
+            else
+              echo "> [!WARNING]"
+              echo "> **Signed with a temporary debug key**, because the signing secrets are missing."
+              echo "> This APK installs, but nothing can update it. Moving to a properly signed build means uninstalling, which also loses the \`DUMP\` grant."
+              echo "> See \"Create the signing key\" in the README."
+            fi
+            echo
+            echo "Certificate SHA-256: \`$cert\`"
+          } >> "$GITHUB_STEP_SUMMARY"
+          [[ "$SIGNED" == true ]] || echo "::warning title=Temporary debug key::Signing secrets are missing. This APK cannot be updated later."
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: gainiac-${{ env.VERSION }}-build${{ github.run_number }}
+          path: out/*.apk
+          retention-days: 7
+          if-no-files-found: error
+
+      - name: Publish the release
+        if: env.RELEASE == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag="v$VERSION"
+          apk="out/gainiac-$VERSION.apk"
+          awk -v v="$VERSION" '/^## /{on=($2==v)} on && !/^## /' CHANGELOG.md > notes.md
+          # Debug-signed releases are pre-releases. The in-app updater only sees full releases, so it never offers one.
+          flags=(--prerelease)
+          if [[ "$SIGNED" == true ]]; then
+            flags=(--prerelease=false --latest)
+          else
+            printf '\n> [!WARNING]\n> Signed with a temporary debug key. It cannot update itself: the first permanently signed release needs one uninstall and a new `DUMP` grant.\n' >> notes.md
+          fi
+          if gh release view "$tag" >/dev/null 2>&1; then
+            pre=$(gh release view "$tag" --json isPrerelease --jq .isPrerelease)
+            apks=$(gh release view "$tag" --json assets --jq '[.assets[].name | select(endswith(".apk"))] | length')
+            if [[ "$pre" == false && "$apks" != 0 ]]; then
+              echo "::error::$tag is already released. Raise gainiacVersion in gradle.properties and add a CHANGELOG entry."; exit 1
+            fi
+            gh release upload "$tag" "$apk" --clobber
+            gh release edit "$tag" --notes-file notes.md "${flags[@]}"
+          else
+            gh release create "$tag" "$apk" --target "$GITHUB_SHA" --title "Gainiac $VERSION" --notes-file notes.md "${flags[@]}"
+          fi

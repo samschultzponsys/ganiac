@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" style="@style/Card">
+    <TextView style="@style/Heading" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/device" />
+    <TextView android:id="@+id/device_info" style="@style/Dim" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="4dp" android:textIsSelectable="true" />
+    <TextView android:id="@+id/dump_state" style="@style/Body" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:textStyle="bold" />
+    <LinearLayout android:id="@+id/dump_missing" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:visibility="gone">
+        <TextView style="@style/Dim" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/dump_help" />
+        <TextView android:id="@+id/dump_command" style="@style/Body" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp"
+            android:background="@drawable/row" android:gravity="center_vertical" android:minHeight="56dp" android:padding="12dp" android:text="@string/dump_command" android:typeface="monospace" />
+    </LinearLayout>
+</LinearLayout>

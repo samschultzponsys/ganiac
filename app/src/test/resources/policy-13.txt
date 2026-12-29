@@ -1,0 +1,18 @@
+
+AudioPolicyManager: 0xb400007
+ Outputs (2):
+  1. I/O handle: 13; Port ID: 2; Latency: 70; 0x0006 (AUDIO_OUTPUT_FLAG_PRIMARY|AUDIO_OUTPUT_FLAG_FAST)
+     AUDIO_FORMAT_PCM_16_BIT; 48000; Channel mask: 0x3
+   - AudioTrack clients (2):
+     1. Port ID: 45; Session ID: 1001; uid 10123; State: Active
+        AUDIO_FORMAT_PCM_16_BIT; 48000; Channel mask: 0x3
+        Attributes: { Content type: AUDIO_CONTENT_TYPE_MOVIE Usage: AUDIO_USAGE_MEDIA }
+        Stream: 3; Flags: 00000000; Refcount: 1
+     2. Port ID: 52; Session ID: 1009; uid 10130; State: Inactive
+        AUDIO_FORMAT_PCM_16_BIT; 48000; Channel mask: 0x3
+   - AudioTrack active (stream) clients (1):
+     id 1: Port ID: 45; Session ID: 1001; uid 10123; State: Active
+ Inputs (1):
+  1. I/O handle: 30
+   - AudioRecord clients (1):
+     1. Port ID: 60; Session ID: 2001; uid 10200; State: Active

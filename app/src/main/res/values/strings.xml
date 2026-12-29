@@ -1,0 +1,70 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Gainiac</string>
+    <string name="version">v%1$s</string>
+    <string name="version_description">Version %1$s. Open the changelog.</string>
+    <string name="version_update_description">Version %1$s. An update is available. Open the changelog.</string>
+    <string name="save_log">Save log</string>
+    <string name="theme">Theme</string>
+    <string name="theme_system">Same as system</string>
+    <string name="theme_dark">Dark</string>
+    <string name="theme_light">Light</string>
+    <string name="start">Start</string>
+    <string name="stop">Stop</string>
+    <string name="yes">yes</string>
+    <string name="no">no</string>
+    <string name="none">none</string>
+
+    <string name="device">Device</string>
+    <string name="dump_granted">DUMP permission: granted</string>
+    <string name="dump_not_granted">DUMP permission: NOT granted</string>
+    <string name="stopped">Gainiac is stopped. Audio is stock.</string>
+    <string name="dump_help">Without it, only apps that announce their audio sessions are listed. Run this from a computer connected with adb, then tap Rescan:</string>
+    <string name="dump_command" translatable="false">adb shell pm grant com.spazcat.gainiac android.permission.DUMP</string>
+    <string name="copied">Copied</string>
+
+    <string name="sessions">Audio sessions</string>
+    <string name="rescan">Rescan</string>
+    <string name="no_sessions">Nothing is playing. Start a video or song in another app, then come back.</string>
+    <string name="session_id">session %1$d</string>
+    <string name="row_playing">playing</string>
+    <string name="row_idle">idle</string>
+    <string name="row_effect_on">effect on</string>
+
+    <string name="select_session">Select a session to test it</string>
+    <string name="selected_note">Applies to every session of this app, including new ones.</string>
+    <string name="effect_switch">Effect</string>
+    <string name="gain">Gain</string>
+    <string name="gain_down">Lower gain by 1 dB</string>
+    <string name="gain_up">Raise gain by 1 dB</string>
+    <string name="loudness_switch">Use LoudnessEnhancer instead (test)</string>
+    <string name="output_warning">This app plays through a %1$s output. Android may skip effects there.</string>
+    <string name="effect_status">Effect status</string>
+    <string name="status_attached">Attached: %1$s</string>
+    <string name="status_enabled">Enabled: %1$s</string>
+    <string name="status_control">Has control: %1$s</string>
+    <string name="status_reported">Gain reported by system: %1$s</string>
+    <string name="status_error">Last error: %1$s</string>
+    <string name="status_hint">All of this can look right and still change nothing. Trust your ears.</string>
+
+    <string name="log_saved">Log saved to:\n\n%1$s</string>
+    <string name="log_failed">Could not save the log: %1$s</string>
+
+    <string name="channel_name">Gain running</string>
+    <string name="notification_idle">Running. No gain applied.</string>
+
+    <string name="changelog">Changelog</string>
+    <string name="back">Back</string>
+    <string name="auto_check">Check for updates automatically</string>
+    <string name="version_installed">Version %1$s is installed.</string>
+    <string name="update_check">Check for updates</string>
+    <string name="update_checking">Checking…</string>
+    <string name="update_none">Version %1$s is the newest version.</string>
+    <string name="update_available">Version %1$s is available.</string>
+    <string name="update_now">Update to %1$s</string>
+    <string name="update_downloading">Downloading… %1$d%%</string>
+    <string name="update_installing">Installing. Gainiac will close when it is done; open it again afterwards.</string>
+    <string name="new_in">New in %1$s</string>
+    <string name="key_warning">This build is signed with a temporary key, so it cannot update itself. Uninstall it once and install a permanently signed release.</string>
+    <string name="install_permission_missing">This device has no screen for allowing installs. Run: adb shell appops set com.spazcat.gainiac REQUEST_INSTALL_PACKAGES allow</string>
+</resources>

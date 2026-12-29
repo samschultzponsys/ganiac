@@ -71,10 +71,10 @@ These are my defaults. Apply each one only where it fits the project type (e.g. 
 - When changing a system prompt, give the whole prompt, not just the changed lines.
 
 ## Project Notes
-- What it is:
-- Stack:
-- Host:
-- Bind storage path:
+- What it is: Gainiac, a native Android app that applies a fixed gain per media app on car head units
+- Stack: Kotlin, plain Android views, minSdk 28, targetSdk 33
+- Host: none (Android app)
+- Bind storage path: none (no Docker)
 - License override (if any):
 - DB override (if any):
-- Other overrides:
+- Other overrides: APKs are built on every push that changes the app (public repo, so minutes are free). No `INTERNET` use except in-app updates.

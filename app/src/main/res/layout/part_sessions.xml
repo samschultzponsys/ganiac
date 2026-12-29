@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" style="@style/Card">
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center_vertical" android:orientation="horizontal">
+        <TextView style="@style/Heading" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:text="@string/sessions" />
+        <Button android:id="@+id/rescan" style="@style/BarButton" android:text="@string/rescan" />
+    </LinearLayout>
+    <TextView android:id="@+id/scan_error" style="@style/Dim" android:layout_width="match_parent" android:layout_height="wrap_content" android:textColor="@color/warning" android:textIsSelectable="true" android:visibility="gone" />
+    <TextView android:id="@+id/no_sessions" style="@style/Body" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/no_sessions" />
+    <LinearLayout android:id="@+id/session_list" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" />
+</LinearLayout>

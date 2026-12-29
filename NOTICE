@@ -1,0 +1,11 @@
+Gainiac
+Copyright 2026 Spazcat
+
+Licensed under the Apache License, Version 2.0. See LICENSE.
+
+Third-party software included in the app:
+- Kotlin Standard Library, Copyright JetBrains s.r.o. and contributors, Apache License 2.0
+- JetBrains Java Annotations, Copyright JetBrains s.r.o., Apache License 2.0
+
+Used only for building and testing, not included in the app:
+- JUnit 4 (Eclipse Public License 1.0), JSON-java (public domain), AndroidX Test (Apache License 2.0)

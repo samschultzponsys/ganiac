@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent" android:layout_height="wrap_content"
+    android:gravity="center_vertical" android:orientation="horizontal" android:paddingStart="16dp" android:paddingEnd="8dp">
+    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/app_name" android:textColor="@color/text" android:textSize="22sp" android:textStyle="bold" />
+    <TextView android:id="@+id/version" style="@style/Dim" android:layout_width="wrap_content" android:layout_height="56dp"
+        android:background="?android:attr/selectableItemBackground" android:drawablePadding="6dp" android:gravity="center_vertical" android:minWidth="56dp" android:paddingStart="8dp" android:paddingEnd="8dp" />
+    <Space android:layout_width="0dp" android:layout_height="1dp" android:layout_weight="1" />
+    <Button android:id="@+id/theme" style="@style/BarButton" android:text="@string/theme" />
+    <Button android:id="@+id/save_log" style="@style/BarButton" android:text="@string/save_log" />
+    <Button android:id="@+id/start_stop" style="@style/BarButton" android:text="@string/stop" />
+</LinearLayout>
