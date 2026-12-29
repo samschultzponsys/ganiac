@@ -4,7 +4,11 @@ Working notes for the next session. No GitHub issues exist yet.
 
 ## State
 
-Phase 1 (test APK) is built. **Do not start Phase 2 until the owner reports the in-car results.** They will send a log saved by the app.
+Phase 1 (test APK) is released as 0.1. **Do not start Phase 2 until the owner reports the in-car results.** They will send a log saved by the app.
+
+Emulator test, 2026-12-29, Android 10, 11, 12, 13 and 14: all pass. +6, +12 and -10 dB were measured exactly on another app's audio, turning off and stopping return to stock, and self-update keeps `DUMP`. If one version fails with "could not connect to TCP port 5554", the emulator download broke; rerun that job.
+
+Not tested anywhere: the GitHub download half of the updater against a real newer release (none exists yet), real apps such as Emby, and any real head unit.
 
 ## Decisions
 
