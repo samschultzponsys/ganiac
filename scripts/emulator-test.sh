@@ -22,7 +22,8 @@ grep -q "OK (1 test)" results/gain.txt
 
 echo "Self-update: version code 1 to 2"
 adb shell appops set $pkg REQUEST_INSTALL_PACKAGES allow
-adb push out/newer.apk $files/newer.apk
+adb push out/newer.apk /data/local/tmp/newer.apk
+adb shell chmod 644 /data/local/tmp/newer.apk
 adb shell am instrument -w -e class $pkg.SelfUpdateTest $runner > results/update.txt &
 sdk=$(adb shell getprop ro.build.version.sdk | tr -d '\r')
 version() { adb shell dumpsys package $pkg | sed -n 's/.*versionCode=\([0-9]*\).*/\1/p' | head -1; }

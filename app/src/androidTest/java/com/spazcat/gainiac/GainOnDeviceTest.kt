@@ -37,18 +37,21 @@ class GainOnDeviceTest {
     private fun toneRow(): SessionRow? = app.engine.state.sessions.find { it.app == TONE }
 
     private fun waitFor(what: String, check: () -> Boolean) {
-        val end = SystemClock.elapsedRealtime() + 15_000
+        val end = SystemClock.elapsedRealtime() + 30_000
         while (!check()) {
             assertTrue("timed out waiting for $what; state=${app.engine.state}\n${AppLog.text()}", SystemClock.elapsedRealtime() < end)
             SystemClock.sleep(100)
         }
     }
 
-    /** Average output level in dB over about a second, once ramps have settled. */
+    private fun readings() =
+        shell("logcat -d -s ToneFixture:I").lines().mapNotNull { it.substringAfter("rms ", "").trim().toIntOrNull() }
+
+    /** Average output level in dB. Counts new readings instead of time, because slow emulators stall. */
     private fun level(): Double {
-        SystemClock.sleep(2500)
-        val readings = shell("logcat -d -s ToneFixture:I").lines().mapNotNull { it.substringAfter("rms ", "").trim().toIntOrNull() }.takeLast(5)
-        return readings.average() / 100
+        val before = readings().size
+        waitFor("15 new level readings") { readings().size >= before + 15 }
+        return readings().takeLast(4).average() / 100
     }
 
     @Test
