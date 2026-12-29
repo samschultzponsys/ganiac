@@ -1,4 +1,4 @@
-<p align="center"><img src="docs/icon.svg" width="128" alt="Gainiac icon: a volume knob shaped like a G"></p>
+<p align="center"><img src="docs/icon.svg" width="128" alt="Gainiac icon: a gauge with its needle in the red"></p>
 
 # Gainiac
 
