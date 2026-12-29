@@ -45,7 +45,7 @@ class GainOnDeviceTest {
     }
 
     private fun readings() =
-        shell("logcat -d -s ToneFixture:I").lines().mapNotNull { it.substringAfter("rms ", "").trim().toIntOrNull() }
+        shell("logcat -d -s ToneFixture:I").lines().mapNotNull { it.substringAfter("rms ", "").substringBefore(" #").toIntOrNull() }
 
     /** Average output level in dB. Counts new readings instead of time, because slow emulators stall. */
     private fun level(): Double {

@@ -17,6 +17,7 @@ class ToneActivity : Activity() {
     // Fields, or garbage collection stops the tone.
     private lateinit var track: AudioTrack
     private lateinit var meter: Visualizer
+    private var count = 0
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -44,7 +45,8 @@ class ToneActivity : Activity() {
         handler.post(object : Runnable {
             override fun run() {
                 meter.getMeasurementPeakRms(m)
-                Log.i(TAG, "rms ${m.mRms}")
+                // Numbered, because Android 10 and 11 merge identical log lines.
+                Log.i(TAG, "rms ${m.mRms} #${count++}")
                 handler.postDelayed(this, 200)
             }
         })
