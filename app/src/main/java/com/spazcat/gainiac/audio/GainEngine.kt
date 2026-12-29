@@ -15,6 +15,7 @@ import android.os.HandlerThread
 import android.os.Looper
 import android.os.Process
 import com.spazcat.gainiac.AppLog
+import com.spazcat.gainiac.Prefs
 
 data class SessionRow(
     val sessionId: Int,
@@ -61,7 +62,9 @@ class GainEngine(private val context: Context) {
     private var dumpGranted = false
     private var errors = emptyList<String>()
     private var sessions = emptyList<Found>()
-    private val controls = mutableMapOf<String, AppControl>()
+    private val prefs = Prefs(context)
+    // Levels are remembered, but every app starts switched off until the in-car test proves this safe.
+    private val controls = prefs.gains.mapValuesTo(mutableMapOf()) { AppControl(false, it.value.coerceIn(MIN_GAIN_DB, MAX_GAIN_DB)) }
     private val effects = mutableMapOf<Int, SessionEffect>()
     private val announced = mutableMapOf<Int, String>() // session -> package, from effect-control broadcasts
     private val missingOnce = mutableSetOf<Int>()
@@ -162,6 +165,7 @@ class GainEngine(private val context: Context) {
         val before = controls[app]
         if (before == control) return@onEngine
         controls[app] = control
+        if (before?.gainDb != control.gainDb) prefs.gains = controls.mapValues { it.value.gainDb }
         if (before?.enabled != control.enabled || control.enabled) {
             AppLog.add("$app: ${if (control.enabled) "on" else "off"}, ${control.gainDb} dB")
         }

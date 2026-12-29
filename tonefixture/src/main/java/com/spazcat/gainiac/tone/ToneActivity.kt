@@ -22,7 +22,7 @@ class ToneActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val rate = 48000
-        val amplitude = 32767 * 10.0.pow(-24 / 20.0)
+        val amplitude = 32767 * 10.0.pow(BuildConfig.LEVEL_DB / 20.0)
         val samples = ShortArray(rate * 2) { i -> (amplitude * sin(2 * PI * 440 * (i / 2) / rate)).toInt().toShort() }
         track = AudioTrack.Builder()
             .setAudioAttributes(AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA).setContentType(AudioAttributes.CONTENT_TYPE_MUSIC).build())

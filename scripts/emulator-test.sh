@@ -13,12 +13,16 @@ trap collect EXIT
 adb shell wm size 1280x720; adb shell wm density 160
 adb install -r app/build/outputs/apk/release/app-release.apk
 adb install -r app/build/outputs/apk/androidTest/release/app-release-androidTest.apk
-adb install -r tonefixture/build/outputs/apk/debug/tonefixture-debug.apk
+for f in loud quiet; do adb install -r tonefixture/build/outputs/apk/$f/debug/tonefixture-$f-debug.apk; done
 adb shell pm grant $pkg android.permission.POST_NOTIFICATIONS 2>/dev/null || true
 adb shell media volume --stream 3 --set 15 || true
 
 adb shell am instrument -w -e class $pkg.GainOnDeviceTest $runner | tee results/gain.txt
 grep -q "OK (1 test)" results/gain.txt
+
+adb shell pm grant $pkg android.permission.RECORD_AUDIO
+adb shell am instrument -w -e class $pkg.CalibrationOnDeviceTest $runner | tee results/calibration.txt
+grep -q "OK (1 test)" results/calibration.txt
 
 echo "Self-update: version code 1 to 2"
 adb shell appops set $pkg REQUEST_INSTALL_PACKAGES allow

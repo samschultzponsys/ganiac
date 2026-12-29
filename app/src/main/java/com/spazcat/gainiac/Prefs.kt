@@ -3,8 +3,9 @@ package com.spazcat.gainiac
 import android.app.Activity
 import android.content.Context
 import android.content.res.Configuration
+import org.json.JSONObject
 
-/** App preferences. Gain levels are deliberately not saved in the test version. */
+/** App preferences and the saved gain of each app. */
 class Prefs(context: Context) {
     private val store = context.getSharedPreferences("gainiac", Context.MODE_PRIVATE)
 
@@ -21,6 +22,13 @@ class Prefs(context: Context) {
     var lastUpdateCheck: Long
         get() = store.getLong("lastUpdateCheck", 0)
         set(value) = store.edit().putLong("lastUpdateCheck", value).apply()
+
+    /** Package name to dB. */
+    var gains: Map<String, Int>
+        get() = runCatching {
+            JSONObject(store.getString("gains", null) ?: "{}").let { json -> json.keys().asSequence().associateWith(json::getInt) }
+        }.getOrDefault(emptyMap())
+        set(value) = store.edit().putString("gains", JSONObject(value).toString()).apply()
 
     /** The last release JSON GitHub sent, so the update dot survives a restart. */
     var cachedRelease: String?

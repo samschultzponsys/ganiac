@@ -57,6 +57,7 @@ class MainActivity : Activity() {
         text(R.id.device_info).text = DeviceInfo.lines().joinToString("\n") { (k, v) -> "$k: $v" }
         text(R.id.dump_command).setOnClickListener { copy(getString(R.string.dump_command)) }
         findViewById<Button>(R.id.rescan).setOnClickListener { engine.requestRescan() }
+        findViewById<Button>(R.id.calibrate).setOnClickListener { startActivity(Intent(this, CalibrationActivity::class.java)) }
         findViewById<Button>(R.id.save_log).setOnClickListener { saveLog(it) }
         findViewById<Button>(R.id.theme).setOnClickListener { chooseTheme() }
         findViewById<Button>(R.id.start_stop).setOnClickListener {
@@ -132,6 +133,7 @@ class MainActivity : Activity() {
         if (selected != null) selectedSession = selected.sessionId
 
         findViewById<Button>(R.id.start_stop).setText(if (state.running) R.string.stop else R.string.start)
+        findViewById<View>(R.id.calibrate).isEnabled = state.running
         findViewById<View>(R.id.dump_missing).show(state.running && !state.dumpGranted)
         text(R.id.dump_state).setText(
             when {

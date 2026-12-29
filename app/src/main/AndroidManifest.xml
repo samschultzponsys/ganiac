@@ -6,6 +6,8 @@
     <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!-- Optional, asked for during calibration. Android requires it to read audio levels. Nothing is recorded. -->
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
     <!-- Turns session UIDs into app names. -->
     <uses-permission android:name="android.permission.QUERY_ALL_PACKAGES" />
 
@@ -14,6 +16,7 @@
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
     <uses-permission android:name="android.permission.UPDATE_PACKAGES_WITHOUT_USER_ACTION" />
 
+    <uses-feature android:name="android.hardware.microphone" android:required="false" />
     <uses-feature android:name="android.hardware.touchscreen" android:required="false" />
 
     <application
@@ -42,9 +45,17 @@
             android:label="@string/changelog"
             android:parentActivityName=".MainActivity" />
 
+        <activity
+            android:name=".CalibrationActivity"
+            android:exported="false"
+            android:label="@string/calibrate"
+            android:launchMode="singleTop"
+            android:parentActivityName=".MainActivity" />
+
         <service
             android:name=".GainService"
-            android:exported="false" />
+            android:exported="false"
+            android:foregroundServiceType="microphone" />
 
         <receiver
             android:name=".update.InstallResultReceiver"

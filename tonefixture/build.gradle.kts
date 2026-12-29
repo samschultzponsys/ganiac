@@ -12,6 +12,16 @@ android {
         minSdk = 28
         targetSdk = 33
     }
+    // Two apps with a known difference in loudness, for the calibration test.
+    flavorDimensions += "level"
+    productFlavors {
+        create("loud") { buildConfigField("double", "LEVEL_DB", "-24.0") }
+        create("quiet") {
+            applicationIdSuffix = ".quiet"
+            buildConfigField("double", "LEVEL_DB", "-33.0")
+        }
+    }
+    buildFeatures { buildConfig = true }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
