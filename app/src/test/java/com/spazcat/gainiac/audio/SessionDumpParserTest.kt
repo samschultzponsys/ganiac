@@ -55,6 +55,19 @@ class SessionDumpParserTest {
         }
     }
 
+    /** Captured by GainOnDeviceTest on stock Android emulators while the tone fixture was playing. */
+    @Test fun `real dumps from android 10 to 14`() {
+        for ((api, session) in mapOf(29 to 17, 30 to 9, 31 to 89, 33 to 145, 34 to 81)) {
+            val dumps = Source.entries.associateWith { sample("real/api$api-${it.name.lowercase()}") }
+            val all = SessionDumpParser.parse(dumps)
+            assertEquals("api $api", emptyList<String>(), all.errors)
+            val tone = all.sessions.first { it.id == session }
+            assertTrue("api $api", tone.active && tone.output == "MIXER" && tone.uid!! >= 10000 && tone.pid != null)
+            assertEquals("api $api", tone.uid, SessionDumpParser.parse(dumps - FLINGER).sessions.first { it.id == session }.uid)
+            assertEquals("api $api", tone.uid, SessionDumpParser.parse(dumps - POLICY).sessions.first { it.id == session }.uid)
+        }
+    }
+
     @Test fun `global, released and recording sessions are never listed`() {
         val ids = parse(AUDIO to "audio-13", POLICY to "policy-13", FLINGER to "flinger-13").sessions.map { it.id }
         assertFalse(0 in ids)

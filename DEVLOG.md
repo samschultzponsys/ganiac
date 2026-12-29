@@ -15,6 +15,7 @@ Phase 1 (test APK) is built. **Do not start Phase 2 until the owner reports the 
 - **Session sources.** `audio` is best on Android 12+ because it prints session, UID and state on one line. On 10/11 it has no session ID, so `media.audio_policy` (session and UID) and `media.audio_flinger` (session and PID) are joined. All three are read and merged on every version. Formats were checked against AOSP 10 to 14 source.
 - **No code from RootlessJamesDSP** (GPL-3.0). It was not consulted; everything comes from AOSP.
 - **Gain is set per app, not per session**, so it survives the new session each video creates. Kept in memory only in Phase 1.
+- **DynamicsProcessing variant** must be `FAVOR_FREQUENCY_RESOLUTION`. AOSP rejects the other one with "bad parameter value". Found by the emulator test.
 - **Effects are never attached to session 0 or below**; `GainEffect.create` refuses.
 - **No AppCompat or Compose.** The only runtime dependency is the Kotlin standard library.
 - **Repo name** is `ganiac`; the app is Gainiac. `UPDATE_REPO` in `app/build.gradle.kts` is the only place it matters. GitHub redirects after a rename.

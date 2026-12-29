@@ -49,7 +49,8 @@ sealed class GainEffect(val fx: AudioEffect) {
         /** Input gain and a peak limiter only. All tone-shaping stages are absent. */
         private fun config(): DynamicsProcessing.Config =
             DynamicsProcessing.Config.Builder(
-                DynamicsProcessing.VARIANT_FAVOR_TIME_RESOLUTION,
+                // The only variant Android's own engine implements. It rejects VARIANT_FAVOR_TIME_RESOLUTION.
+                DynamicsProcessing.VARIANT_FAVOR_FREQUENCY_RESOLUTION,
                 1, // The platform copies this channel to however many the session has.
                 false, 0, // pre-EQ
                 false, 0, // multiband compressor
