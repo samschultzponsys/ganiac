@@ -107,14 +107,15 @@ adb exec-out screencap -p > results/9-after-reboot.png || true
 
 # Browsers make sound in their own way, so check one. The WebView shell uses the same audio code as Chrome.
 adb shell am force-stop com.spazcat.gainiac.tone; adb shell am force-stop com.spazcat.gainiac.tone.quiet
+adb shell wm size 1280x720; adb shell wm density 160 # a reboot can undo this
 web=$(mktemp -d)
 python3 - "$web" <<'PY'
 import math, struct, sys, wave
 with wave.open(sys.argv[1] + "/tone.wav", "w") as w:
     w.setparams((1, 2, 48000, 0, "NONE", ""))
-    w.writeframes(b"".join(struct.pack("<h", int(3000 * math.sin(i * 2 * math.pi * 440 / 48000))) for i in range(48000)))
+    w.writeframes(b"".join(struct.pack("<h", int(3000 * math.sin(i * 2 * math.pi * 440 / 48000))) for i in range(48000)) * 60) # a minute, because this server cannot loop
 open(sys.argv[1] + "/index.html", "w").write(
-    "<body style='margin:0'><audio id=a loop src=tone.wav></audio><button style='width:100vw;height:100vh' onclick='a.play()'>play</button>")
+    "<body style='margin:0'><audio id=a src=tone.wav></audio><button style='width:100vw;height:100vh' onclick='a.play()'>play</button>")
 PY
 python3 -m http.server 8765 -d "$web" >/dev/null 2>&1 & server=$!
 adb reverse tcp:8765 tcp:8765
@@ -124,6 +125,8 @@ adb exec-out screencap -p > results/web.png || true
 for s in audio media.audio_policy media.audio_flinger; do adb shell dumpsys $s > results/web-$s.txt; done
 adb shell am start -n $pkg/.MainActivity >/dev/null; sleep 4
 adb exec-out screencap -p > results/web-gainiac.png || true
+adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1 || true
+adb exec-out cat /sdcard/ui.xml | grep -o 'text="WebView Shell"[^>]*' >/dev/null && echo "browser sound: seen" | tee -a results/background.txt
 kill $server
 
 adb shell wm size 360x740
