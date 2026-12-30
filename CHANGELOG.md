@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.7
+
+- Opening the Updates page now checks right away, instead of showing the answer from hours ago
+
 ## 0.6
 
 - New wizard, **Match my apps**: tick your apps, play something in each one when asked, and Gainiac makes them equally loud. Loud apps go down, quiet apps go up. It replaces Calibrate, and there is no main app to choose and no volume to set

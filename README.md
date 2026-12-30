@@ -127,7 +127,7 @@ adb shell appops set com.spazcat.gainiac REQUEST_INSTALL_PACKAGES allow
 
 Gainiac closes for a moment when the update is done, then starts again by itself. Your levels and the `DUMP` grant are kept.
 
-It checks GitHub at most every six hours: when it starts, when the head unit wakes, and when you open it. You get one quiet notification for each new version. Automatic checks can be turned off on the same screen.
+It checks GitHub at most every six hours: when it starts, when the head unit wakes, and when you open it. Opening the updates page always checks. You get one quiet notification for each new version. Automatic checks can be turned off on the same screen.
 
 Updates only install over a build signed with the same key. Builds made before the signing key exists cannot update themselves.
 

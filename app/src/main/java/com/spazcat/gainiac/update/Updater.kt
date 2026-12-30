@@ -59,13 +59,13 @@ class Updater(private val context: Context) {
 
     private var lastAttempt = 0L
 
-    /** Runs when the app opens, at boot and when the head unit wakes. At most one request every six hours, to stay far from GitHub's limits. */
-    fun autoCheck() {
+    /** Runs when the app opens, at boot and when the head unit wakes. At most one request per [interval], to stay far from GitHub's limits. */
+    fun autoCheck(interval: Long = CHECK_INTERVAL_MS) {
         val age = System.currentTimeMillis() - prefs.lastUpdateCheck
-        if (!prefs.autoCheckUpdates || age in 0 until CHECK_INTERVAL_MS) return
+        if (!prefs.autoCheckUpdates || age in 0 until interval) return
         // After a failure, such as no network yet, leave it for a while.
         val now = SystemClock.elapsedRealtime()
-        if (lastAttempt != 0L && now - lastAttempt < RETRY_INTERVAL_MS) return
+        if (lastAttempt != 0L && now - lastAttempt < minOf(interval, RETRY_INTERVAL_MS)) return
         lastAttempt = now
         check()
     }
@@ -176,8 +176,11 @@ class Updater(private val context: Context) {
         setRequestProperty("User-Agent", "Gainiac-Updater")
     }
 
-    private companion object {
-        const val RETRY_INTERVAL_MS = 30 * 60 * 1000L
-        const val CHECK_INTERVAL_MS = 6 * 60 * 60 * 1000L
+    companion object {
+        private const val RETRY_INTERVAL_MS = 30 * 60 * 1000L
+        private const val CHECK_INTERVAL_MS = 6 * 60 * 60 * 1000L
+
+        /** GitHub itself may repeat an old answer for a minute, so asking sooner is pointless. */
+        const val WHEN_LOOKING_MS = 60 * 1000L
     }
 }

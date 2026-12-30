@@ -11,6 +11,7 @@ import android.widget.Button
 import android.widget.Switch
 import android.widget.TextView
 import com.spazcat.gainiac.update.UpdateStatus
+import com.spazcat.gainiac.update.Updater
 
 /** Release notes and in-app updates. Opened from the version number. */
 @Suppress("UseSwitchCompatOrMaterialCode")
@@ -42,6 +43,7 @@ class ChangelogActivity : Activity() {
     override fun onStart() {
         super.onStart()
         updater.observe(onUpdate)
+        updater.autoCheck(Updater.WHEN_LOOKING_MS) // Never show an old answer to someone who came to look.
     }
 
     override fun onStop() {
