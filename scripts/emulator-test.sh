@@ -41,7 +41,8 @@ matched() {
   echo "$1: loud $loud, quiet $quiet" | tee -a results/background.txt
   (( loud - quiet < 150 && quiet - loud < 150 ))
 }
-serving() { adb shell dumpsys activity services $pkg | grep -q 'isForeground=true'; }
+# Android keeps the service on its books while it waits to restart it, so look for the process too.
+serving() { adb shell pidof $pkg >/dev/null && adb shell dumpsys activity services $pkg | grep -q 'isForeground=true'; }
 wait_serving() { for _ in $(seq 45); do serving && return 0; sleep 2; done; echo "$1: service did not come back" | tee -a results/background.txt; return 1; }
 
 # Presses the button with exactly this text, whatever its case.
@@ -91,7 +92,7 @@ wait_serving "self-update"; matched "after self-update, never opened"
 adb shell input keyevent HOME
 for n in 1 2 3; do
   adb shell "kill -9 \$(pidof $pkg)"
-  sleep 1; wait_serving "kill $n"
+  sleep 1; wait_serving "kill $n"; sleep 3
 done
 matched "after being killed three times, never opened"
 

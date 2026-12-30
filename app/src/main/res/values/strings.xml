@@ -146,7 +146,7 @@
     <string name="match_finish">Done</string>
     <string name="match_again">Start over</string>
     <string name="match_undo">Undo</string>
-    <string name="match_check_title">Is %1$s right?</string>
+    <string name="match_check_title">Does %1$s sound right?</string>
     <string name="match_check_text">Now at %1$s</string>
     <string name="match_quieter">Quieter</string>
     <string name="match_louder">Louder</string>

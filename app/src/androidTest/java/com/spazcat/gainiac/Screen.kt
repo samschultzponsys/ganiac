@@ -50,7 +50,8 @@ object Screen {
 
     /** Matches the text, or the description of something without text. */
     private fun named(text: String) = nodes().lastOrNull {
-        it.text?.toString().equals(text, ignoreCase = true) || it.contentDescription?.toString().equals(text, ignoreCase = true)
+        // Android 10 adds the state to the text of a switch.
+        it.text?.toString()?.removeSuffix(" ON")?.removeSuffix(" OFF").equals(text, ignoreCase = true) || it.contentDescription?.toString().equals(text, ignoreCase = true)
     }
 
     fun press(text: String) {
