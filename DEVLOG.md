@@ -6,7 +6,9 @@ Working notes for the next session. No GitHub issues exist yet.
 
 0.3 is feature complete: background operation, main screen, app picker, export and import. The original plan was to wait for in-car results first; the owner chose to build it all now. **No head unit has been tested yet.** They will send a log saved by the app.
 
-Emulator test, 2026-12-29, Android 10, 11, 12, 13 and 14: all pass. +6, +12 and -10 dB were measured exactly on another app's audio, turning off and stopping return to stock, and self-update keeps `DUMP`. If one version fails with "could not connect to TCP port 5554", the emulator download broke; rerun that job.
+0.3 is the first release signed with the permanent key (certificate SHA-256 starts `8d8c339f`). Every later release must show the same certificate.
+
+Emulator test, 2026-12-30, Android 10, 11, 12, 13 and 14: all pass. Gains came back after a self-update, a kill and a reboot without opening the app. +6, +12 and -10 dB were measured exactly on another app's audio, turning off and stopping return to stock, and self-update keeps `DUMP`. If one version fails with "could not connect to TCP port 5554", the emulator download broke; rerun that job.
 
 Not tested anywhere: the GitHub download half of the updater against a real newer release (none exists yet), real apps such as Emby, and any real head unit.
 
@@ -45,4 +47,4 @@ Not tested anywhere: the GitHub download half of the updater against a real newe
 ## Open
 
 - Does the Eonon ROM honour the effect at all? Only the car can answer.
-- The signing secrets are still missing as of 0.3. Until the owner adds them, every release is debug-signed and cannot self-update.
+- The GitHub half of the updater has not run for real yet. The first release after 0.3 is the first chance: check that a unit on 0.3 finds and installs it.
