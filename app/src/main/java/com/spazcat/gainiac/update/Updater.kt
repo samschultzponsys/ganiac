@@ -3,6 +3,7 @@ package com.spazcat.gainiac.update
 import android.content.Context
 import android.os.Handler
 import android.os.Looper
+import android.os.SystemClock
 import com.spazcat.gainiac.AppLog
 import com.spazcat.gainiac.BuildConfig
 import com.spazcat.gainiac.Prefs
@@ -56,10 +57,17 @@ class Updater(private val context: Context) {
         listeners -= listener
     }
 
-    /** Runs when the app opens. At most one request every six hours, to stay far from GitHub's limits. */
+    private var lastAttempt = 0L
+
+    /** Runs when the app opens, at boot and when the head unit wakes. At most one request every six hours, to stay far from GitHub's limits. */
     fun autoCheck() {
         val age = System.currentTimeMillis() - prefs.lastUpdateCheck
-        if (prefs.autoCheckUpdates && age !in 0 until CHECK_INTERVAL_MS) check()
+        if (!prefs.autoCheckUpdates || age in 0 until CHECK_INTERVAL_MS) return
+        // After a failure, such as no network yet, leave it for a while.
+        val now = SystemClock.elapsedRealtime()
+        if (lastAttempt != 0L && now - lastAttempt < RETRY_INTERVAL_MS) return
+        lastAttempt = now
+        check()
     }
 
     fun check() {
@@ -169,6 +177,7 @@ class Updater(private val context: Context) {
     }
 
     private companion object {
+        const val RETRY_INTERVAL_MS = 30 * 60 * 1000L
         const val CHECK_INTERVAL_MS = 6 * 60 * 60 * 1000L
     }
 }

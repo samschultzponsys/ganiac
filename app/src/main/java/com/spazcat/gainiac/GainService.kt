@@ -6,8 +6,10 @@ import android.app.NotificationManager
 import android.app.PendingIntent
 import android.Manifest
 import android.app.Service
+import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import android.content.IntentFilter
 import android.content.pm.PackageManager
 import android.content.pm.ServiceInfo
 import android.os.Build
@@ -21,6 +23,17 @@ class GainService : Service() {
     private val prompt by lazy { CalibrationPrompt(this) }
     private var shownText: String? = null
     private var calibrating = false
+    private val updater get() = (application as GainiacApp).updater
+    private val onUpdate: () -> Unit = { announceUpdate() }
+
+    /** The head unit woke up, or a screen saver ended. */
+    private val wake = object : BroadcastReceiver() {
+        override fun onReceive(context: Context, intent: Intent) {
+            AppLog.add("Woke up: ${intent.action?.substringAfterLast('.')}")
+            engine.requestRescan()
+            updater.autoCheck()
+        }
+    }
     private val onCalibration: () -> Unit = { calibrationChanged() }
     private val observer: (EngineState) -> Unit = { updateNotification(it) }
 
@@ -28,38 +41,69 @@ class GainService : Service() {
 
     override fun onCreate() {
         super.onCreate()
-        getSystemService(NotificationManager::class.java).createNotificationChannel(
-            NotificationChannel(CHANNEL, getString(R.string.channel_name), NotificationManager.IMPORTANCE_LOW).apply { setShowBadge(false) },
-        )
+        running = true
+        getSystemService(NotificationManager::class.java).apply {
+            createNotificationChannel(NotificationChannel(CHANNEL, getString(R.string.channel_name), NotificationManager.IMPORTANCE_LOW).apply { setShowBadge(false) })
+            createNotificationChannel(NotificationChannel(UPDATE_CHANNEL, getString(R.string.update_channel), NotificationManager.IMPORTANCE_LOW))
+        }
         goForeground()
         engine.start()
         engine.observe(observer)
         calibration.observe(onCalibration)
+        updater.observe(onUpdate)
+        // Sent only by the system, so no export flag is needed.
+        registerReceiver(wake, IntentFilter(Intent.ACTION_SCREEN_ON).apply { addAction(Intent.ACTION_DREAMING_STOPPED) })
+        KeepAliveJob.update(this)
+        updater.autoCheck()
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         when (intent?.action) {
-            ACTION_STOP -> {
+            ACTION_TURN_OFF -> {
+                Prefs(this).active = false
+                KeepAliveJob.update(this)
                 calibration.cancel()
                 // Fade out first; onDestroy then has nothing left to release.
-                engine.stop { stopSelf() }
+                engine.stop { if (!Prefs(this).active) stopSelf() else engine.start() }
             }
             ACTION_CAL_ACCEPT -> calibration.accept()
             ACTION_CAL_UP -> calibration.nudge(1)
             ACTION_CAL_DOWN -> calibration.nudge(-1)
-            else -> engine.start()
+            else -> if (Prefs(this).active) engine.start() else stopSelf()
         }
-        // Not sticky: every app starts switched off, so a restarted service would have nothing to apply.
-        return START_NOT_STICKY
+        // Android brings a sticky service back by itself if it has to kill it.
+        return if (Prefs(this).active) START_STICKY else START_NOT_STICKY
     }
 
     override fun onDestroy() {
+        running = false
+        unregisterReceiver(wake)
+        updater.stopObserving(onUpdate)
         calibration.stopObserving(onCalibration)
         calibration.cancel()
         prompt.cancel()
         engine.stopObserving(observer)
         engine.releaseNow()
         super.onDestroy()
+    }
+
+    private fun announceUpdate() {
+        val version = updater.available?.version?.toString()
+        val manager = getSystemService(NotificationManager::class.java)
+        if (version == null) return manager.cancel(UPDATE_NOTIFICATION_ID)
+        val prefs = Prefs(this)
+        if (prefs.announcedVersion == version) return
+        prefs.announcedVersion = version
+        manager.notify(
+            UPDATE_NOTIFICATION_ID,
+            Notification.Builder(this, UPDATE_CHANNEL)
+                .setSmallIcon(R.drawable.ic_notification)
+                .setContentTitle(getString(R.string.update_available, version))
+                .setContentText(getString(R.string.update_tap))
+                .setContentIntent(PendingIntent.getActivity(this, 2, Intent(this, ChangelogActivity::class.java), PendingIntent.FLAG_IMMUTABLE))
+                .setAutoCancel(true)
+                .build(),
+        )
     }
 
     private fun calibrationChanged() {
@@ -96,7 +140,7 @@ class GainService : Service() {
 
     private fun notification(text: String): Notification {
         val open = PendingIntent.getActivity(this, 0, Intent(this, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE)
-        val stop = PendingIntent.getService(this, 1, intent(this, ACTION_STOP), PendingIntent.FLAG_IMMUTABLE)
+        val stop = PendingIntent.getService(this, 1, intent(this, ACTION_TURN_OFF), PendingIntent.FLAG_IMMUTABLE)
         return Notification.Builder(this, CHANNEL)
             .setSmallIcon(R.drawable.ic_notification)
             .setContentTitle(getString(R.string.app_name))
@@ -104,26 +148,41 @@ class GainService : Service() {
             .setContentIntent(open)
             .setOngoing(true)
             .setOnlyAlertOnce(true)
-            .addAction(Notification.Action.Builder(null, getString(R.string.stop), stop).build())
+            .addAction(Notification.Action.Builder(null, getString(R.string.turn_off), stop).build())
             .build()
     }
 
     companion object {
         private const val CHANNEL = "gain"
         private const val NOTIFICATION_ID = 1
-        private const val ACTION_STOP = "com.spazcat.gainiac.STOP"
+        private const val ACTION_TURN_OFF = "com.spazcat.gainiac.TURN_OFF"
+        private const val UPDATE_CHANNEL = "updates"
+        private const val UPDATE_NOTIFICATION_ID = 3
+
+        /** True while the service exists in this process. */
+        var running = false
+            private set
         const val ACTION_CAL_ACCEPT = "com.spazcat.gainiac.CAL_ACCEPT"
         const val ACTION_CAL_UP = "com.spazcat.gainiac.CAL_UP"
         const val ACTION_CAL_DOWN = "com.spazcat.gainiac.CAL_DOWN"
 
         private fun intent(context: Context, action: String?) = Intent(context, GainService::class.java).setAction(action)
 
+        /** Starts the service if the master switch is on. */
         fun start(context: Context) {
-            context.startForegroundService(intent(context, null))
+            if (!Prefs(context).active) return
+            try {
+                context.startForegroundService(intent(context, null))
+            } catch (e: IllegalStateException) {
+                // Android 12+ can refuse this in the background, unless the app is on the battery whitelist.
+                AppLog.add("Android refused to start the service in the background", e)
+            }
         }
 
-        fun stop(context: Context) {
-            context.startService(intent(context, ACTION_STOP))
+        /** The master switch. */
+        fun setActive(context: Context, on: Boolean) {
+            Prefs(context).active = on
+            if (on) start(context) else if (running) context.startService(intent(context, ACTION_TURN_OFF)) else KeepAliveJob.update(context)
         }
     }
 }

@@ -7,6 +7,7 @@ import android.os.ParcelFileDescriptor
 import android.os.SystemClock
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import com.spazcat.gainiac.audio.AppControl
 import com.spazcat.gainiac.calibrate.Step
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -97,7 +98,7 @@ class CalibrationOnDeviceTest {
         screenshot("8-calibration-confirm")
         main { app.calibration.nudge(-1); app.calibration.accept(); app.calibration.finish() }
 
-        waitFor("saved levels") { Prefs(app).gains.let { it[LOUD] == 0 && it[QUIET] == 9 } }
+        waitFor("saved levels") { Prefs(app).settings.apps.let { it[LOUD] == AppControl(true, 0) && it[QUIET] == AppControl(true, 9) } }
         waitFor("the level to be in use") { app.engine.state.controls[QUIET].let { it != null && it.enabled && it.gainDb == 9 } }
 
         // Cancelling puts back the saved level, whatever was being tried.
@@ -105,7 +106,7 @@ class CalibrationOnDeviceTest {
         waitFor("a second round") { step() is Step.Listening }
         main { app.calibration.cancel() }
         waitFor("the level to be restored") { app.engine.state.controls[QUIET].let { it != null && it.enabled && it.gainDb == 9 } }
-        note("saved: ${Prefs(app).gains}")
+        note("saved: ${Prefs(app).settings.apps}")
         for (pkg in listOf(LOUD, QUIET)) shell("am force-stop $pkg")
     }
 

@@ -24,6 +24,28 @@ adb shell pm grant $pkg android.permission.RECORD_AUDIO
 adb shell am instrument -w -e class $pkg.CalibrationOnDeviceTest $runner | tee results/calibration.txt
 grep -q "OK (1 test)" results/calibration.txt
 
+# Calibration left the loud app at 0 dB and the quiet one at +9 dB. Both must measure the same whenever Gainiac works,
+# and 9 dB apart when it does not. The fixture logs its level in hundredths of a dB.
+rms() {
+  adb shell am force-stop com.spazcat.gainiac.tone; adb shell am force-stop com.spazcat.gainiac.tone.quiet
+  adb logcat -c || true
+  adb shell am start -n "$1/com.spazcat.gainiac.tone.ToneActivity" >/dev/null
+  sleep 7
+  adb logcat -d -s ToneFixture | sed -n 's/.*rms \(-*[0-9]*\) .*/\1/p' | tail -1
+}
+matched() {
+  local loud quiet
+  loud=$(rms com.spazcat.gainiac.tone); quiet=$(rms com.spazcat.gainiac.tone.quiet)
+  echo "$1: loud $loud, quiet $quiet" | tee -a results/background.txt
+  (( loud - quiet < 150 && quiet - loud < 150 ))
+}
+serving() { adb shell dumpsys activity services $pkg | grep -q 'isForeground=true'; }
+wait_serving() { for _ in $(seq 45); do serving && return 0; sleep 2; done; echo "$1: service did not come back" | tee -a results/background.txt; return 1; }
+
+adb shell dumpsys deviceidle whitelist +$pkg
+adb shell am start -n $pkg/.MainActivity >/dev/null
+wait_serving "opening the app"; matched "after opening the app"
+
 echo "Self-update: version code 1 to 2"
 adb shell appops set $pkg REQUEST_INSTALL_PACKAGES allow
 adb push out/newer.apk /data/local/tmp/newer.apk
@@ -45,3 +67,18 @@ done
 echo "Installed version code: $(version)" | tee results/update-result.txt
 [[ "$(version)" == 2 ]]
 adb shell dumpsys package $pkg | grep 'android.permission.DUMP: granted=true' | tee -a results/update-result.txt
+
+wait_serving "self-update"; matched "after self-update, never opened"
+
+adb shell input keyevent HOME
+adb shell "kill -9 \$(pidof $pkg)"
+sleep 1; wait_serving "kill"; matched "after being killed, never opened"
+
+boot_id() { timeout 5 adb shell cat /proc/sys/kernel/random/boot_id 2>/dev/null | tr -d '\r' || true; }
+old=$(boot_id); adb reboot
+for _ in $(seq 60); do new=$(boot_id); [[ -n "$new" && "$new" != "$old" ]] && break; sleep 2; done
+for _ in $(seq 90); do [[ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" == 1 ]] && break; sleep 2; done
+adb root || true; adb wait-for-device
+wait_serving "reboot"; sleep 5; matched "after a reboot, never opened"
+adb shell am start -n $pkg/.MainActivity >/dev/null; sleep 4
+adb exec-out screencap -p > results/9-after-reboot.png || true

@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.3
+
+- Runs by itself: starts with the head unit, comes back after sleep, after being killed and after an update, and applies each app's saved gain whenever that app plays
+- New main screen with one row per app: gain, - and +, and a switch. The master switch turns everything off and returns audio to stock
+- Add app: pick an app before it has played anything
+- Settings: start with the head unit, theme, and export or import your levels to copy them to another car
+- Updates are checked for in the background, at most every six hours, with one quiet notification for each new version
+- A level that calibration was only trying out is no longer kept if Gainiac is killed halfway
+- The old test screen is now Settings > Diagnostics
+
 ## 0.2
 
 - Calibrate: match your apps to each other. Open each app in turn; Gainiac waits for the sound to settle, suggests a gain, and asks "Is this the right level?" over the top of that app

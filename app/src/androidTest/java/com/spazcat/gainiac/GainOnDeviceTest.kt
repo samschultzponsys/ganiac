@@ -94,7 +94,7 @@ class GainOnDeviceTest {
         }
         app.engine.setKind(EffectKind.DYNAMICS)
         gain(12)
-        shell("input tap 320 200") // the first session row
+        SystemClock.sleep(500)
         screenshot("2-gain-on")
         shell("cmd uimode night yes")
         SystemClock.sleep(1500)
@@ -103,16 +103,21 @@ class GainOnDeviceTest {
         app.engine.setControl(TONE, AppControl(false, 12))
         waitFor("release") { toneRow()?.effect == null }
         assertEquals("audio returns to stock", stock, level(), 0.5)
-        app.startActivity(Intent(app, ChangelogActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-        screenshot("4-changelog")
+        for ((name, screen) in listOf("4-changelog" to ChangelogActivity::class.java, "4-settings" to SettingsActivity::class.java,
+            "4-picker" to AppPickerActivity::class.java, "4-diagnostics" to DiagnosticsActivity::class.java)) {
+            app.startActivity(Intent(app, screen).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+            SystemClock.sleep(1500)
+            screenshot(name)
+        }
 
         gain(6)
-        GainService.stop(app)
+        GainService.setActive(app, false)
         waitFor("stop") { !app.engine.state.running && app.engine.state.sessions.isEmpty() }
         assertEquals("stopping restores stock audio", stock, level(), 0.5)
 
-        GainService.start(app)
-        waitFor("restart") { toneRow() != null }
+        GainService.setActive(app, true)
+        waitFor("the saved gain to come back by itself") { toneRow()?.effect.let { it != null && it.enabled && it.reportedDb == 6f } }
+        assertEquals("the saved gain is back", stock + 6, level(), 1.0)
         val log = LogExporter.save(app, app.engine.state)
         report.append("log: $log\n")
         val text = shell("cat $log")

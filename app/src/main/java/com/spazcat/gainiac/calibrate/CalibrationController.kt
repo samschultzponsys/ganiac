@@ -70,7 +70,7 @@ class CalibrationController(context: Context, private val engine: GainEngine) {
         touched.clear()
         calibrator = Calibrator { app, gain ->
             touched += app.key
-            engine.setControl(app.key, AppControl(true, gain))
+            engine.setControl(app.key, AppControl(true, gain), save = false)
         }
         tick.run()
     }
@@ -95,7 +95,9 @@ class CalibrationController(context: Context, private val engine: GainEngine) {
     fun finish() {
         val c = calibrator ?: return
         AppLog.add("Calibration finished: " + c.results.joinToString { "${it.app.key} ${it.gainDb} dB (level ${it.levelDb}, peak ${it.peakDb})" })
-        end(keep = c.results.mapTo(mutableSetOf()) { it.app.key })
+        val results = c.results.toList()
+        end(keep = results.mapTo(mutableSetOf()) { it.app.key })
+        results.forEach { engine.setControl(it.app.key, AppControl(true, it.gainDb)) }
     }
 
     /** Puts every app back to how it was. */
@@ -110,7 +112,7 @@ class CalibrationController(context: Context, private val engine: GainEngine) {
         meter.release()
         liveDb = null
         calibrator = null
-        for (app in touched - keep) engine.setControl(app, before[app] ?: AppControl())
+        for (app in touched - keep) before[app]?.let { engine.setControl(app, it) } ?: engine.remove(app)
         changed()
     }
 

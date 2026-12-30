@@ -3,7 +3,6 @@ package com.spazcat.gainiac
 import android.app.Activity
 import android.content.Context
 import android.content.res.Configuration
-import org.json.JSONObject
 
 /** App preferences and the saved gain of each app. */
 class Prefs(context: Context) {
@@ -23,12 +22,24 @@ class Prefs(context: Context) {
         get() = store.getLong("lastUpdateCheck", 0)
         set(value) = store.edit().putLong("lastUpdateCheck", value).apply()
 
-    /** Package name to dB. */
-    var gains: Map<String, Int>
-        get() = runCatching {
-            JSONObject(store.getString("gains", null) ?: "{}").let { json -> json.keys().asSequence().associateWith(json::getInt) }
-        }.getOrDefault(emptyMap())
-        set(value) = store.edit().putString("gains", JSONObject(value).toString()).apply()
+    /** The master switch. While off, nothing runs in the background. */
+    var active: Boolean
+        get() = store.getBoolean("active", true)
+        set(value) = store.edit().putBoolean("active", value).apply()
+
+    var startOnBoot: Boolean
+        get() = store.getBoolean("startOnBoot", true)
+        set(value) = store.edit().putBoolean("startOnBoot", value).apply()
+
+    /** Each app's level and switch, plus the effect type. */
+    var settings: SettingsFile
+        get() = store.getString("settings", null)?.let { runCatching { SettingsFile.parse(it) }.getOrNull() } ?: SettingsFile(emptyMap())
+        set(value) = store.edit().putString("settings", value.toJson()).apply()
+
+    /** The version we last told the user about, so each update is announced once. */
+    var announcedVersion: String?
+        get() = store.getString("announcedVersion", null)
+        set(value) = store.edit().putString("announcedVersion", value).apply()
 
     /** The last release JSON GitHub sent, so the update dot survives a restart. */
     var cachedRelease: String?

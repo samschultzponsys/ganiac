@@ -17,10 +17,14 @@ object LogExporter {
     /** Writes the log and returns where it went. Blocking: call off the main thread. */
     fun save(context: Context, state: EngineState): String {
         val name = "gainiac-log-${LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyyMMdd-HHmmss"))}.txt"
-        val text = build(state)
+        return write(context, name, "text/plain", build(state))
+    }
+
+    /** Saves a file to Downloads/Gainiac, or to the app folder if that fails, and returns its path. Blocking. */
+    fun write(context: Context, name: String, type: String, text: String): String {
         if (Build.VERSION.SDK_INT >= 29) {
             try {
-                return saveToDownloads(context, name, text)
+                return saveToDownloads(context, name, type, text)
             } catch (e: Exception) {
                 AppLog.add("Could not save to Downloads, using the app folder", e)
             }
@@ -30,17 +34,20 @@ object LogExporter {
     }
 
     @android.annotation.TargetApi(29)
-    private fun saveToDownloads(context: Context, name: String, text: String): String {
+    private fun saveToDownloads(context: Context, name: String, type: String, text: String): String {
         val folder = "${Environment.DIRECTORY_DOWNLOADS}/Gainiac"
         val values = ContentValues().apply {
             put(MediaStore.MediaColumns.DISPLAY_NAME, name)
-            put(MediaStore.MediaColumns.MIME_TYPE, "text/plain")
+            put(MediaStore.MediaColumns.MIME_TYPE, type)
             put(MediaStore.MediaColumns.RELATIVE_PATH, folder)
         }
         val uri = context.contentResolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values)
             ?: throw IOException("Downloads is not available")
         (context.contentResolver.openOutputStream(uri) ?: throw IOException("cannot write to $uri")).use { it.write(text.toByteArray()) }
-        return "/sdcard/$folder/$name"
+        // Android renames the file when one with this name exists.
+        val saved = context.contentResolver.query(uri, arrayOf(MediaStore.MediaColumns.DISPLAY_NAME), null, null, null)
+            ?.use { if (it.moveToFirst()) it.getString(0) else null }
+        return "/sdcard/$folder/${saved ?: name}"
     }
 
     private fun build(state: EngineState) = buildString {

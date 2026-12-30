@@ -16,6 +16,7 @@ import android.os.Looper
 import android.os.Process
 import com.spazcat.gainiac.AppLog
 import com.spazcat.gainiac.Prefs
+import com.spazcat.gainiac.SettingsFile
 
 data class SessionRow(
     val sessionId: Int,
@@ -53,18 +54,17 @@ class GainEngine(private val context: Context) {
 
     // --- main thread only ---
     private val listeners = mutableSetOf<(EngineState) -> Unit>()
-    var state = EngineState()
+    var state = prefsState()
         private set
 
     // --- engine thread only ---
     private var running = false
-    private var kind = EffectKind.DYNAMICS
     private var dumpGranted = false
     private var errors = emptyList<String>()
     private var sessions = emptyList<Found>()
     private val prefs = Prefs(context)
-    // Levels are remembered, but every app starts switched off until the in-car test proves this safe.
-    private val controls = prefs.gains.mapValuesTo(mutableMapOf()) { AppControl(false, it.value.coerceIn(MIN_GAIN_DB, MAX_GAIN_DB)) }
+    private var kind = prefs.settings.kind
+    private val controls = prefs.settings.apps.toMutableMap()
     private val effects = mutableMapOf<Int, SessionEffect>()
     private val announced = mutableMapOf<Int, String>() // session -> package, from effect-control broadcasts
     private val missingOnce = mutableSetOf<Int>()
@@ -129,7 +129,6 @@ class GainEngine(private val context: Context) {
             return@onEngine
         }
         shutDown()
-        controls.replaceAll { _, c -> c.copy(enabled = false) }
         var left = effects.size
         fun finished() {
             effects.clear()
@@ -143,7 +142,6 @@ class GainEngine(private val context: Context) {
     /** Releases everything at once. For when the service is being destroyed. */
     fun releaseNow() = onEngine {
         if (running) shutDown()
-        controls.replaceAll { _, c -> c.copy(enabled = false) }
         effects.values.forEach { it.release() }
         effects.clear()
         publish()
@@ -160,17 +158,24 @@ class GainEngine(private val context: Context) {
         AppLog.add("Engine stopped")
     }
 
-    fun setControl(app: String, control: AppControl) = onEngine {
-        if (!running) return@onEngine
-        val before = controls[app]
-        if (before == control) return@onEngine
-        controls[app] = control
-        if (before?.gainDb != control.gainDb) prefs.gains = controls.mapValues { it.value.gainDb }
-        if (before?.enabled != control.enabled || control.enabled) {
-            AppLog.add("$app: ${if (control.enabled) "on" else "off"}, ${control.gainDb} dB")
+    /** Changes one app. With [save] off the change is only a trial, and is forgotten if the process dies. */
+    fun setControl(app: String, control: AppControl, save: Boolean = true) = onEngine {
+        val before = controls.put(app, control)
+        if (before != control) {
+            if (before?.enabled != control.enabled || control.enabled) {
+                AppLog.add("$app: ${if (control.enabled) "on" else "off"}, ${control.gainDb} dB")
+            }
+            applyAll()
+            publish()
         }
+        if (save) save()
+    }
+
+    fun remove(app: String) = onEngine {
+        if (controls.remove(app) != null) AppLog.add("$app: removed")
         applyAll()
         publish()
+        save()
     }
 
     fun setKind(newKind: EffectKind) = onEngine {
@@ -179,8 +184,25 @@ class GainEngine(private val context: Context) {
         AppLog.add("Effect type: ${newKind.label}")
         applyAll()
         publish()
+        save()
     }
 
+    /** Replaces every app's level, for an import. */
+    fun replaceAll(settings: SettingsFile) = onEngine {
+        controls.clear()
+        controls += settings.apps
+        kind = settings.kind
+        AppLog.add("Imported ${settings.apps.size} apps")
+        applyAll()
+        publish()
+        save()
+    }
+
+    private fun save() {
+        prefs.settings = SettingsFile(controls.toMap(), kind)
+    }
+
+    /** Also repairs effects that died while the head unit slept. */
     fun requestRescan() = onEngine {
         retries = 0
         if (running) rescan()
@@ -297,6 +319,8 @@ class GainEngine(private val context: Context) {
     } catch (_: PackageManager.NameNotFoundException) {
         pkg
     }
+
+    private fun prefsState() = Prefs(context).settings.let { EngineState(controls = it.apps, kind = it.kind) }
 
     private fun publish() {
         val next = EngineState(
