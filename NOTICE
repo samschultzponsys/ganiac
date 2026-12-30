@@ -9,3 +9,6 @@ Third-party software included in the app:
 
 Used only for building and testing, not included in the app:
 - JUnit 4 (Eclipse Public License 1.0), JSON-java (public domain), AndroidX Test (Apache License 2.0)
+
+docs/make-signing-key.html includes node-forge 1.7.0, Copyright Digital Bazaar, Inc., used under
+the BSD license. The license text is in that file. It is not part of the app.

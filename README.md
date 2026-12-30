@@ -4,7 +4,7 @@
 
 Applies a fixed gain to each media app on an Android car head unit, so Emby, YouTube and YouTube Music play at about the same loudness.
 
-**Status: Phase 1, a test version.** It answers one question: does this head unit let one app change another app's volume? Gain levels are remembered, but nothing is switched on by itself yet.
+**Status: feature complete, but not yet proven in a car.** It works on Android 10 to 14 emulators. Whether a given head unit's ROM lets one app change another app's volume can only be tested on that unit.
 
 > [!CAUTION]
 > Set levels while parked. Start with the head unit volume low when you test a boost.
@@ -62,17 +62,21 @@ Names differ between Eonon ROMs. Look for these and allow Gainiac in each one yo
 
 ## Using it
 
-- Play something in another app, then open Gainiac. Pick the session, turn on **Effect**, move the slider.
-- The setting applies to every session of that app, including new ones when the next video starts.
-- It keeps working in the background. The notification has a **Stop** button.
-- **Stop** releases every effect. Audio goes back to stock.
-- **Use LoudnessEnhancer instead** is a fallback to try if the normal effect does nothing.
-- **Theme**: same as system, dark or light.
-- The version number opens the changelog and updates. A dot beside it means a new version is ready. Automatic checks can be turned off there.
+Set it up once. After that Gainiac starts with the head unit, stays in the background, and applies each app's gain whenever that app plays.
+
+- **Main screen**: one row per app. **-** and **+** change the gain by 1 dB, and the switch turns that app on or off. Anything that is playing shows up by itself; **Add app** adds one that is not. Tap a name to remove it.
+- **Master switch** (top right): off releases every effect, so audio is stock, and nothing runs in the background. Your levels are kept. The notification has a **Turn off** button that does the same.
+- **Settings**: start with the head unit, theme, updates, and diagnostics.
+- **Copy levels to another car**: **Export** saves `gainiac-settings.json` to `Download/Gainiac`. Put it on the other head unit and use **Import** there. It replaces the levels on that unit. If a unit has no file picker, the app shows where to copy the file with adb.
+- The version number opens the changelog and updates. A dot beside it means a new version is ready.
+
+**Diagnostics** (in Settings) lists the raw audio sessions and what Android reports about each effect. It also has **Save log** and **Use LoudnessEnhancer instead**, a fallback to try if the normal effect does nothing.
+
+If the head unit kills Gainiac, Android starts it again, and a check about every 15 minutes covers the units that prevent that. Both depend on the `deviceidle whitelist` command above.
 
 ## Calibrate
 
-**Calibrate** (beside Rescan) matches your apps to each other. Do it while parked.
+**Calibrate** matches your apps to each other. Do it while parked.
 
 1. Tap **Start**. The first time, tap **Allow measuring** first (see below).
 2. Open the app that already sounds right and play something typical. The other apps are matched to this one.
@@ -93,15 +97,16 @@ Good to know:
 
 1. Install and grant `DUMP`.
 2. Play Emby. Does its session appear with the right app name?
-3. Raise the gain slowly from 0 to +6, then +12 dB. Does it get louder? Does it distort?
+3. Press **+** slowly to raise the gain from 0 to +6, then +12 dB. Does it get louder? Does it distort?
 4. Does the car's EQ still sound the same, and do EQ changes still work?
 5. Is audio still in sync with video?
 6. Repeat with YouTube and YouTube Music.
 7. Turn the effect off. Does the sound return to normal?
-8. Run **Calibrate** with two apps. Does it show a level while it listens? Does the question pop up over the other app? Do the apps match afterwards?
-9. Save the log. Do this while Emby is playing with the effect on, so the log shows it.
+8. Restart the head unit, and separately let it sleep and wake. Without opening Gainiac, play an app that has a gain. Is the gain still applied?
+9. Run **Calibrate** with two apps. Does it show a level while it listens? Does the question pop up over the other app? Do the apps match afterwards?
+10. Save the log from **Settings > Diagnostics**. Do this while Emby is playing with the effect on, so the log shows it.
 
-If nothing gets louder at step 3, turn on **Use LoudnessEnhancer instead** and try again before saving the log.
+If nothing gets louder at step 3, open **Settings > Diagnostics**, turn on **Use LoudnessEnhancer instead** and try again before saving the log.
 
 The log goes to `Download/Gainiac` on the head unit. Copy it to a USB stick with a file manager, or run `adb pull /sdcard/Download/Gainiac`. It lists the names of apps that recently used audio, so read it before posting it in public.
 
@@ -113,13 +118,15 @@ Tap the version number, then **Update**. The first time, Android asks you to all
 adb shell appops set com.spazcat.gainiac REQUEST_INSTALL_PACKAGES allow
 ```
 
-Gainiac closes when the update is done, so audio is stock until you open it again. The `DUMP` grant is kept.
+Gainiac closes for a moment when the update is done, then starts again by itself. Your levels and the `DUMP` grant are kept.
+
+It checks GitHub at most every six hours: when it starts, when the head unit wakes, and when you open it. You get one quiet notification for each new version. Automatic checks can be turned off on the same screen.
 
 Updates only install over a build signed with the same key. Builds made before the signing key exists cannot update themselves.
 
 ## Uninstall and return to stock audio
 
-Turning an effect off, pressing **Stop**, or uninstalling all return audio to stock. Nothing permanent is changed.
+Turning an app off, turning Gainiac off, or uninstalling all return audio to stock. Nothing permanent is changed.
 
 ```
 adb uninstall com.spazcat.gainiac
@@ -135,6 +142,7 @@ No ads, analytics or accounts. The app contacts only GitHub, and only to check f
 | `MODIFY_AUDIO_SETTINGS` | Attach the gain effect |
 | `RECORD_AUDIO` | Optional. Read how loud an app is during calibration. Nothing is recorded |
 | `QUERY_ALL_PACKAGES` | Show app names |
+| `RECEIVE_BOOT_COMPLETED` | Start with the head unit |
 | `FOREGROUND_SERVICE`, `POST_NOTIFICATIONS` | Keep the effect on while another app is open |
 | `INTERNET`, `REQUEST_INSTALL_PACKAGES`, `UPDATE_PACKAGES_WITHOUT_USER_ACTION` | In-app updates only |
 
@@ -144,44 +152,39 @@ GitHub Actions builds everything.
 
 - **Every push** that changes the app runs the unit tests and uploads an APK to the run's page, under Artifacts. It is kept for 7 days.
 - **To release**: raise `gainiacVersion` in `gradle.properties`, add that version to `CHANGELOG.md`, then go to Actions > **Build** > **Run workflow**, tick **Publish this build as a GitHub Release**, and run it. Pushing a tag such as `v0.2` does the same.
-- **Emulator test** (manual) runs the app on Android 10, 11, 12, 13 and 14. It measures that gain really changes another app's loudness, and that self-update keeps the `DUMP` grant.
+- **Emulator test** (manual) runs the app on Android 10, 11, 12, 13 and 14. It measures that gain really changes another app's loudness, that calibration matches two apps, that self-update keeps the `DUMP` grant, and that gains come back by themselves after an update, a kill and a reboot.
 
 ### Create the signing key
 
 Do this once, on your own computer. Android only accepts an update signed with the same key as the installed app.
 
-1. Install Java if you do not have it. On Windows, run `winget install EclipseAdoptium.Temurin.21.JDK` in PowerShell, then open a new window. On Fedora use `sudo dnf install java-21-openjdk-headless`; on Debian use `sudo apt install default-jdk-headless`.
-2. Create the key. It asks for a new password. Use a long one from your password manager. Your name and the other questions can be left blank; answer `yes` at the end.
-
-   ```
-   keytool -genkeypair -v -storetype PKCS12 -keystore gainiac.p12 -alias gainiac -keyalg RSA -keysize 4096 -validity 20000
-   ```
-
-3. Turn the file into text.
-
-   Windows PowerShell (this copies it to the clipboard):
-
-   ```
-   [Convert]::ToBase64String([IO.File]::ReadAllBytes("$PWD\gainiac.p12")) | Set-Clipboard
-   ```
-
-   Linux (copy what it prints):
-
-   ```
-   base64 -w0 gainiac.p12
-   ```
-
-4. In this repo on GitHub: **Settings > Secrets and variables > Actions > New repository secret**. Add two:
-
-   | Name | Value |
-   |---|---|
-   | `GAINIAC_KEYSTORE_BASE64` | the text from step 3 |
-   | `GAINIAC_KEYSTORE_PASSWORD` | the password from step 2 |
-
-5. Run a release as described above. The run summary should say **Signed with your permanent key**.
+1. Open [make-signing-key.html](docs/make-signing-key.html), press the **Download raw file** button, and open the downloaded file in Chrome, Edge or Firefox.
+2. Press **Make my key** and follow the page. It downloads `gainiac.p12`, makes a password, and copies each value for GitHub. The page blocks its own network access, so the key stays on your computer.
+3. On GitHub, under **Settings > Secrets and variables > Actions**, there should now be two secrets: `GAINIAC_KEYSTORE_BASE64` and `GAINIAC_KEYSTORE_PASSWORD`.
+4. Run a release as described above. The run summary should say **Signed with your permanent key**.
 
 > [!IMPORTANT]
 > **Back up `gainiac.p12` and its password** in two places, such as your password manager and a USB stick. GitHub never shows a secret again. If you lose the key, every head unit needs an uninstall, a reinstall and a new `DUMP` grant.
+
+<details><summary>Making the key with Java instead</summary>
+
+```
+keytool -genkeypair -v -storetype PKCS12 -keystore gainiac.p12 -alias gainiac -keyalg RSA -keysize 4096 -validity 20000
+```
+
+Then turn the file into text for `GAINIAC_KEYSTORE_BASE64`. On Linux:
+
+```
+base64 -w0 gainiac.p12
+```
+
+In Windows PowerShell, which copies it to the clipboard:
+
+```
+[Convert]::ToBase64String([IO.File]::ReadAllBytes("$PWD\gainiac.p12")) | Set-Clipboard
+```
+
+</details>
 
 If the secrets are missing, the build still works but uses a temporary debug key, and the run summary shows a warning. A release made that way is marked as a pre-release and is never offered as an update.
 
