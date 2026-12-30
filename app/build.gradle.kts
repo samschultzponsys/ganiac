@@ -52,7 +52,7 @@ android {
     }
     lint {
         // Deliberate choices: sideload only, targetSdk 33, and Play policy checks do not apply.
-        disable += setOf("ExpiredTargetSdkVersion", "OldTargetApi", "QueryAllPackagesPermission", "ProtectedPermissions", "GradleDependency", "AndroidGradlePluginVersion")
+        disable += setOf("ExpiredTargetSdkVersion", "OldTargetApi", "QueryAllPackagesPermission", "BatteryLife", "ProtectedPermissions", "GradleDependency", "AndroidGradlePluginVersion")
     }
 }
 

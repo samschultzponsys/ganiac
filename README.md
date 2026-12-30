@@ -23,19 +23,21 @@ The app shows the real `SDK_INT`, because head units often report a false versio
 
 ## Install
 
-You need a computer with [adb](https://developer.android.com/tools/releases/platform-tools) once per head unit. After that the app updates itself.
+1. On the head unit, download the APK from [Releases](../../releases/latest) and open it. Android may ask you to allow installs from your browser or file manager.
+2. Open Gainiac. If it shows **Keep Gainiac running**, tap **Allow**.
+3. If it shows **One more setup step**, the head unit did not grant the `DUMP` permission by itself. See below.
 
-1. Download the APK from [Releases](../../releases). Rename it to `gainiac.apk`, or use its real name in the first command.
-2. Connect adb to the head unit (see below).
-3. Run:
+After that the app updates itself.
+
+### If the DUMP permission is missing
+
+`DUMP` lets the app see which app owns which audio session. Some head units grant it by themselves when the app is installed. Others need this once, from a computer with [adb](https://developer.android.com/tools/releases/platform-tools):
 
 ```
-adb install -r gainiac.apk
 adb shell pm grant com.spazcat.gainiac android.permission.DUMP
-adb shell dumpsys deviceidle whitelist +com.spazcat.gainiac
 ```
 
-The second command lets the app see which app owns which audio session. The third stops Android from putting it to sleep.
+Without it, only apps that announce their audio sessions are listed.
 
 ### Connecting adb
 
@@ -72,7 +74,7 @@ Set it up once. After that Gainiac starts with the head unit, stays in the backg
 
 **Diagnostics** (in Settings) lists the raw audio sessions and what Android reports about each effect. It also has **Save log** and **Use LoudnessEnhancer instead**, a fallback to try if the normal effect does nothing.
 
-If the head unit kills Gainiac, Android starts it again, and a check about every 15 minutes covers the units that prevent that. Both depend on the `deviceidle whitelist` command above.
+If the head unit kills Gainiac, Android starts it again, and a check about every 15 minutes covers the units that prevent that. Both work best with **Keep Gainiac running** allowed.
 
 ## Calibrate
 
@@ -95,7 +97,7 @@ Good to know:
 
 ## In-car test checklist
 
-1. Install and grant `DUMP`.
+1. Install and open Gainiac. Does **Settings > Diagnostics** say `DUMP` is granted?
 2. Play Emby. Does its session appear with the right app name?
 3. Press **+** slowly to raise the gain from 0 to +6, then +12 dB. Does it get louder? Does it distort?
 4. Does the car's EQ still sound the same, and do EQ changes still work?
@@ -138,11 +140,12 @@ No ads, analytics or accounts. The app contacts only GitHub, and only to check f
 
 | Permission | Why |
 |---|---|
-| `DUMP` | See which app owns which audio session. Granted by you over adb |
+| `DUMP` | See which app owns which audio session. Granted by the head unit, or by you over adb |
 | `MODIFY_AUDIO_SETTINGS` | Attach the gain effect |
 | `RECORD_AUDIO` | Optional. Read how loud an app is during calibration. Nothing is recorded |
 | `QUERY_ALL_PACKAGES` | Show app names |
 | `RECEIVE_BOOT_COMPLETED` | Start with the head unit |
+| `REQUEST_IGNORE_BATTERY_OPTIMIZATIONS` | Show the **Keep Gainiac running** pop-up |
 | `FOREGROUND_SERVICE`, `POST_NOTIFICATIONS` | Keep the effect on while another app is open |
 | `INTERNET`, `REQUEST_INSTALL_PACKAGES`, `UPDATE_PACKAGES_WITHOUT_USER_ACTION` | In-app updates only |
 

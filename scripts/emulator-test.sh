@@ -42,8 +42,24 @@ matched() {
 serving() { adb shell dumpsys activity services $pkg | grep -q 'isForeground=true'; }
 wait_serving() { for _ in $(seq 45); do serving && return 0; sleep 2; done; echo "$1: service did not come back" | tee -a results/background.txt; return 1; }
 
-adb shell dumpsys deviceidle whitelist +$pkg
-adb shell am start -n $pkg/.MainActivity >/dev/null
+# Presses the button with exactly this text, whatever its case.
+tap() {
+  local xy
+  for _ in $(seq 10); do
+    adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1 || true
+    adb exec-out cat /sdcard/ui.xml > results/tap.xml || true
+    xy=$(grep -oiE "text=\"$1\"[^>]*bounds=\"\[[0-9]+,[0-9]+\]\[[0-9]+,[0-9]+\]\"" results/tap.xml | tail -1 | grep -oE '[0-9]+' | tail -4 | xargs || true)
+    [[ -n "$xy" ]] && { set -- $xy; adb shell input tap $(( ($1+$3)/2 )) $(( ($2+$4)/2 )); return 0; }
+    sleep 2
+  done
+  echo "no button: $1" | tee -a results/background.txt; return 1
+}
+adb shell am start -n $pkg/.MainActivity >/dev/null; sleep 3
+adb exec-out screencap -p > results/8-keep-running.png || true
+tap Allow; sleep 3 # ours, which opens Android's pop-up
+adb exec-out screencap -p > results/8-keep-running-prompt.png || true
+tap Allow; sleep 2
+adb shell dumpsys deviceidle whitelist | grep "$pkg" | tee -a results/background.txt
 wait_serving "opening the app"; matched "after opening the app"
 
 echo "Self-update: version code 1 to 2"

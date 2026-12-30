@@ -3,12 +3,15 @@ package com.spazcat.gainiac
 import android.Manifest
 import android.app.Activity
 import android.app.AlertDialog
+import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.os.PowerManager
+import android.provider.Settings
 import android.view.View
 import android.widget.Button
 import android.widget.ImageView
@@ -54,6 +57,7 @@ class MainActivity : Activity() {
         open(R.id.version, ChangelogActivity::class.java)
         copyOnTap(R.id.dump_command)
         copyOnTap(R.id.battery_command)
+        findViewById<View>(R.id.battery_allow).setOnClickListener { askToKeepRunning() }
 
         if (savedInstanceState == null) {
             GainService.start(this)
@@ -77,6 +81,24 @@ class MainActivity : Activity() {
         engine.stopObserving(onState)
         app.updater.stopObserving(onUpdate)
         super.onStop()
+    }
+
+    /** Android's own yes or no pop-up. Some head units cut it out, so fall back to the list, then to adb. */
+    private fun askToKeepRunning() {
+        for (intent in listOf(
+            Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:$packageName")),
+            Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS),
+        )) {
+            try {
+                return startActivity(intent)
+            } catch (e: ActivityNotFoundException) {
+                AppLog.add("No screen for ${intent.action}")
+            } catch (e: SecurityException) {
+                AppLog.add("Not allowed to open ${intent.action}", e)
+            }
+        }
+        findViewById<View>(R.id.battery_allow).show(false)
+        findViewById<View>(R.id.battery_manual).show(true)
     }
 
     private fun render(state: EngineState) {

@@ -12,6 +12,10 @@ Emulator test, 2026-12-30, Android 10, 11, 12, 13 and 14: all pass. Gains came b
 
 Not tested anywhere: the GitHub download half of the updater against a real newer release (none exists yet), real apps such as Emby, and any real head unit.
 
+## What the car has told us
+
+- The owner's head unit showed `DUMP` as granted after a plain sideload of an early version, with no adb used. The ROM seems to grant it at install. An in-app adb client was considered for units that do not; it is not built, because this one does not need it. The owner does not want to use adb at all.
+
 ## Decisions
 
 - **INTERNET permission.** The spec said none, then required in-app updates, which cannot work without it. It is used only in `update/`.
@@ -26,7 +30,7 @@ Not tested anywhere: the GitHub download half of the updater against a real newe
 - **Calibration** (`calibrate/`). `Calibrator` is a pure state machine with unit tests; `CalibrationController` feeds it. Levels come from `Visualizer` on the app's own session, never session 0. AOSP runs Visualizer first in the chain, and DynamicsProcessing takes over the volume step, so readings do not depend on the volume. LoudnessEnhancer does not, so the volume is subtracted there. Apps are always measured at 0 dB.
 - **The question is a heads-up notification**, not an overlay, because an overlay needs another special grant.
 - **The service takes the microphone type only while calibrating**, since Android 11+ may block background metering without it.
-- **Staying alive**: sticky foreground service, `StartReceiver` (boot, quick boot, after an update), and `KeepAliveJob` about every 15 minutes. Android 12+ may refuse a background start unless the app is on the battery whitelist, so the main screen shows that command until it is. Waking rescans, which repairs dead effects.
+- **Staying alive**: sticky foreground service, `StartReceiver` (boot, quick boot, after an update), and `KeepAliveJob` about every 15 minutes. Android 12+ may refuse a background start unless the app is on the battery whitelist, so the main screen offers Android's own pop-up until it is. Waking rescans, which repairs dead effects.
 - **`Prefs.active` is the master switch.** Off stops the service and cancels the job.
 - **Calibration trials are not saved** (`setControl(save = false)`), so a kill halfway keeps the old levels.
 - **`docs/make-signing-key.html`** is self-contained with node-forge inlined, and a CSP blocks all network use. Its output was checked with keytool and apksigner.

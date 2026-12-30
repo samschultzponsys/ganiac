@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.4
+
+- No computer needed on head units that grant the audio permission by themselves: letting Gainiac keep running is now one tap
+
 ## 0.3
 
 - Runs by itself: starts with the head unit, comes back after sleep, after being killed and after an update, and applies each app's saved gain whenever that app plays

@@ -18,7 +18,11 @@
             <LinearLayout android:id="@+id/battery_card" style="@style/Card" android:visibility="gone">
                 <TextView style="@style/Heading" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/battery_title" />
                 <TextView style="@style/Body" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/battery_help" />
-                <TextView android:id="@+id/battery_command" style="@style/Body" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:background="@drawable/row" android:gravity="center_vertical" android:minHeight="56dp" android:padding="12dp" android:text="@string/battery_command" android:typeface="monospace" />
+                <Button android:id="@+id/battery_allow" style="@style/BarButton" android:layout_marginStart="-12dp" android:text="@string/battery_allow" />
+                <LinearLayout android:id="@+id/battery_manual" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:visibility="gone">
+                    <TextView style="@style/Dim" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/battery_manual" />
+                    <TextView android:id="@+id/battery_command" style="@style/Body" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:background="@drawable/row" android:gravity="center_vertical" android:minHeight="56dp" android:padding="12dp" android:text="@string/battery_command" android:typeface="monospace" />
+                </LinearLayout>
             </LinearLayout>
             <LinearLayout style="@style/Card">
                 <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center_vertical" android:orientation="horizontal">

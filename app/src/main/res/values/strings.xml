@@ -116,7 +116,9 @@
     <string name="off_note">Gainiac is off. Every app sounds as it did before. Your levels are saved.</string>
     <string name="setup_needed">One more setup step</string>
     <string name="battery_title">Keep Gainiac running</string>
-    <string name="battery_help">Android may stop Gainiac in the background. Run this once from a computer connected with adb:</string>
+    <string name="battery_help">Android may stop Gainiac in the background. Allow it to keep running, so your levels are always applied.</string>
+    <string name="battery_allow">Allow</string>
+    <string name="battery_manual">This head unit has no screen for that. It may work fine anyway. If Gainiac keeps stopping, run this from a computer connected with adb:</string>
     <string name="battery_command" translatable="false">adb shell dumpsys deviceidle whitelist +com.spazcat.gainiac</string>
     <string name="apps">Apps</string>
     <string name="add_app">Add app</string>
