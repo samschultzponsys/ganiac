@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.5
+
+- A ? button on the main screen explains how to use the app
+
 ## 0.4
 
 - No computer needed on head units that grant the audio permission by themselves: letting Gainiac keep running is now one tap

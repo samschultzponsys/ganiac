@@ -98,3 +98,10 @@ adb root || true; adb wait-for-device
 wait_serving "reboot"; sleep 5; matched "after a reboot, never opened"
 adb shell am start -n $pkg/.MainActivity >/dev/null; sleep 4
 adb exec-out screencap -p > results/9-after-reboot.png || true
+
+adb shell wm size 360x740
+adb shell am start -n $pkg/.MainActivity >/dev/null; sleep 4
+adb exec-out screencap -p > results/9-phone.png || true
+tap '[?]'; sleep 2
+adb exec-out screencap -p > results/9-phone-help.png || true
+adb shell dumpsys activity activities | grep -iE 'resumed.*HelpActivity' | tee -a results/background.txt

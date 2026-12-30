@@ -143,4 +143,20 @@
     <string name="export_done">Levels saved to:\n\n%1$s</string>
     <string name="import_done">Imported levels for %1$d apps.</string>
     <string name="import_no_picker">This device has no file picker. Copy the file to %1$s with adb push, then tap Import again.</string>
+
+    <string name="help">How to use Gainiac</string>
+    <string name="help_what_title">What it does</string>
+    <string name="help_what">Some apps play louder than others. Gainiac gives each app its own gain, so you do not have to reach for the volume when you switch. It does not touch the car\'s EQ or volume.</string>
+    <string name="help_quick_title">Set one app</string>
+    <string name="help_quick">1.  Play something in that app, then open Gainiac. The app shows up in the list.\n2.  Tap + to make it louder or − to make it quieter. Each tap is 1 dB; about 6 dB is a clear difference.\n3.  That is all. The level is saved and used every time that app plays.\n\nStart with the car volume low when you raise a level.</string>
+    <string name="help_calibrate_title">Match all your apps</string>
+    <string name="help_calibrate">1.  Tap Calibrate, allow measuring, then tap Start.\n2.  Open the app that already sounds right and play something. Wait for the question “Is this the right level?”, then tap Yes.\n3.  Open the next app and play something similar. Gainiac suggests a level. Adjust it if you like, then tap Yes.\n4.  When every app is done, come back and tap Finish and save.\n\nDo this while parked.</string>
+    <string name="help_switches_title">Turn things off</string>
+    <string name="help_switches">The switch beside an app turns off its gain. The switch at the top right turns Gainiac off completely, and everything sounds as it did before. Your levels are kept.\n\nTap an app\'s name to remove it from the list.</string>
+    <string name="help_background_title">Do I need to open it?</string>
+    <string name="help_background">No. Gainiac starts with the head unit and works in the background. The small notification shows it is running. If you see “Keep Gainiac running”, tap Allow once.</string>
+    <string name="help_update_title">Updates</string>
+    <string name="help_update">A dot beside the version number means a new version is ready. Tap the version number, then Update.</string>
+    <string name="help_trouble_title">If nothing gets louder</string>
+    <string name="help_trouble">1.  Check that the switch at the top right and the switch beside the app are both on.\n2.  Go to Settings, then Diagnostics. It should say “DUMP permission: granted”.\n3.  Still nothing? Turn on “Use LoudnessEnhancer instead” there and try again.\n4.  Tap Save log while the app is playing. The file goes to Downloads/Gainiac.</string>
 </resources>

@@ -70,6 +70,7 @@ Set it up once. After that Gainiac starts with the head unit, stays in the backg
 - **Master switch** (top right): off releases every effect, so audio is stock, and nothing runs in the background. Your levels are kept. The notification has a **Turn off** button that does the same.
 - **Settings**: start with the head unit, theme, updates, and diagnostics.
 - **Copy levels to another car**: **Export** saves `gainiac-settings.json` to `Download/Gainiac`. Put it on the other head unit and use **Import** there. It replaces the levels on that unit. If a unit has no file picker, the app shows where to copy the file with adb.
+- **?** explains how to use the app.
 - The version number opens the changelog and updates. A dot beside it means a new version is ready.
 
 **Diagnostics** (in Settings) lists the raw audio sessions and what Android reports about each effect. It also has **Save log** and **Use LoudnessEnhancer instead**, a fallback to try if the normal effect does nothing.

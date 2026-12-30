@@ -104,6 +104,7 @@ class GainOnDeviceTest {
         waitFor("release") { toneRow()?.effect == null }
         assertEquals("audio returns to stock", stock, level(), 0.5)
         for ((name, screen) in listOf("4-changelog" to ChangelogActivity::class.java, "4-settings" to SettingsActivity::class.java,
+            "4-help" to HelpActivity::class.java,
             "4-picker" to AppPickerActivity::class.java, "4-diagnostics" to DiagnosticsActivity::class.java)) {
             app.startActivity(Intent(app, screen).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
             SystemClock.sleep(1500)

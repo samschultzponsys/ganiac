@@ -51,6 +51,7 @@ class MainActivity : Activity() {
                 render(engine.state)
             }
         }
+        open(R.id.help, HelpActivity::class.java)
         open(R.id.settings, SettingsActivity::class.java)
         open(R.id.add_app, AppPickerActivity::class.java)
         open(R.id.calibrate, CalibrationActivity::class.java)
