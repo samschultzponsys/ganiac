@@ -17,6 +17,7 @@ import android.widget.ProgressBar
 import android.widget.TextView
 import android.widget.Toast
 import com.spazcat.gainiac.calibrate.MatchApp
+import com.spazcat.gainiac.calibrate.MatchPrompt
 import com.spazcat.gainiac.calibrate.Matcher
 import com.spazcat.gainiac.calibrate.Step
 import kotlin.concurrent.thread
@@ -171,6 +172,12 @@ class MatchActivity : Activity() {
         val listening = step as? Step.Listening
         text(R.id.match_title).text = getString(if (listening != null) R.string.match_listening else R.string.match_open_title, current.label)
         text(R.id.match_text).setText(if (listening != null) R.string.match_keep_playing else R.string.match_open_text)
+        val permitted = app.engine.state.run { !running || dumpGranted }
+        text(R.id.match_trouble).apply {
+            show(listening == null && (controller.trouble != null || !permitted))
+            text = if (!permitted) getString(R.string.match_trouble_permission)
+            else MatchPrompt.troubleText(this@MatchActivity, controller, current).let { (title, what) -> "$title. $what" }
+        }
         findViewById<Button>(R.id.match_open_app).apply {
             show(listening == null)
             text = getString(R.string.match_open, current.label)

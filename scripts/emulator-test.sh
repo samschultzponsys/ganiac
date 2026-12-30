@@ -105,6 +105,27 @@ wait_serving "reboot"; sleep 5; matched "after a reboot, never opened"
 adb shell am start -n $pkg/.MainActivity >/dev/null; sleep 4
 adb exec-out screencap -p > results/9-after-reboot.png || true
 
+# Browsers make sound in their own way, so check one. The WebView shell uses the same audio code as Chrome.
+adb shell am force-stop com.spazcat.gainiac.tone; adb shell am force-stop com.spazcat.gainiac.tone.quiet
+web=$(mktemp -d)
+python3 - "$web" <<'PY'
+import math, struct, sys, wave
+with wave.open(sys.argv[1] + "/tone.wav", "w") as w:
+    w.setparams((1, 2, 48000, 0, "NONE", ""))
+    w.writeframes(b"".join(struct.pack("<h", int(3000 * math.sin(i * 2 * math.pi * 440 / 48000))) for i in range(48000)))
+open(sys.argv[1] + "/index.html", "w").write(
+    "<body style='margin:0'><audio id=a loop src=tone.wav></audio><button style='width:100vw;height:100vh' onclick='a.play()'>play</button>")
+PY
+python3 -m http.server 8765 -d "$web" >/dev/null 2>&1 & server=$!
+adb reverse tcp:8765 tcp:8765
+adb shell am start -a android.intent.action.VIEW -d http://localhost:8765/index.html org.chromium.webview_shell >/dev/null || true
+sleep 8; adb shell input tap 640 400; sleep 6
+adb exec-out screencap -p > results/web.png || true
+for s in audio media.audio_policy media.audio_flinger; do adb shell dumpsys $s > results/web-$s.txt; done
+adb shell am start -n $pkg/.MainActivity >/dev/null; sleep 4
+adb exec-out screencap -p > results/web-gainiac.png || true
+kill $server
+
 adb shell wm size 360x740
 adb shell am start -n $pkg/.MainActivity >/dev/null; sleep 4
 adb exec-out screencap -p > results/9-phone.png || true

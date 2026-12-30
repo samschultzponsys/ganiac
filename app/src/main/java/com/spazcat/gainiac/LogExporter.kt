@@ -15,9 +15,9 @@ import java.time.format.DateTimeFormatter
 
 object LogExporter {
     /** Writes the log and returns where it went. Blocking: call off the main thread. */
-    fun save(context: Context, state: EngineState): String {
+    fun save(context: Context, state: EngineState, snapshot: String? = null): String {
         val name = "gainiac-log-${LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyyMMdd-HHmmss"))}.txt"
-        return write(context, name, "text/plain", build(state))
+        return write(context, name, "text/plain", build(state, snapshot))
     }
 
     /** Saves a file to Downloads/Gainiac, or to the app folder if that fails, and returns its path. Blocking. */
@@ -50,7 +50,7 @@ object LogExporter {
         return "/sdcard/$folder/${saved ?: name}"
     }
 
-    private fun build(state: EngineState) = buildString {
+    private fun build(state: EngineState, snapshot: String?) = buildString {
         fun section(title: String) = append("\n===== $title =====\n")
         append("Gainiac ${BuildConfig.VERSION_NAME} (build ${BuildConfig.VERSION_CODE}), saved ${LocalDateTime.now()}\n")
         section("DEVICE")
@@ -64,6 +64,10 @@ object LogExporter {
         append(AppLog.text()).append('\n')
         AppLog.lastCrash()?.let {
             section("LAST CRASH")
+            append(it).append('\n')
+        }
+        snapshot?.let {
+            section("SNAPSHOT")
             append(it).append('\n')
         }
         section("EFFECTS IN ROM")

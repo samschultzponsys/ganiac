@@ -203,7 +203,7 @@ class DiagnosticsActivity : Activity() {
         val state = engine.state
         thread {
             val message = try {
-                getString(R.string.log_saved, LogExporter.save(applicationContext, state))
+                getString(R.string.log_saved, LogExporter.save(applicationContext, state, engine.snapshot))
             } catch (e: Exception) {
                 AppLog.add("Save log failed", e)
                 getString(R.string.log_failed, e.message)

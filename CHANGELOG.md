@@ -3,6 +3,9 @@
 ## 0.7
 
 - Opening the Updates page now checks right away, instead of showing the answer from hours ago
+- The matching wizard no longer waits in silence. If it cannot hear an app after 30 seconds, it says so and why, and it no longer depends on the head unit announcing new sounds
+- Wizard messages also appear as a short text at the bottom, for head units that hide pop-ups
+- Saved logs include what Android reported when an app could not be heard
 
 ## 0.6
 

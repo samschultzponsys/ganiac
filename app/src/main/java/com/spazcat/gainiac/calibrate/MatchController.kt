@@ -22,6 +22,19 @@ class MatchController(private val context: Context, private val engine: GainEngi
     private val listeners = mutableSetOf<() -> Unit>()
     private var before: Map<String, AppControl> = emptyMap()
     private var engineOffSince = 0L
+    private var lastScan = 0L
+    private var waitingFor: String? = null
+    private var waitingSince = 0L // since the user could have started playing [waitingFor]
+
+    /** Set when an app was opened a while ago and still nothing is heard from it. */
+    var trouble: Trouble? = null
+        private set
+
+    enum class Trouble { NO_PERMISSION, OTHER_APP, NOTHING }
+
+    /** The other apps that are playing right now, so the user can see what Gainiac does hear. */
+    var hearing: List<String> = emptyList()
+        private set
 
     var matcher: Matcher? = null
         private set
@@ -48,10 +61,36 @@ class MatchController(private val context: Context, private val engine: GainEngi
             val now = SystemClock.elapsedRealtime()
             // The engine may need a moment to start, but if it stays off someone turned Gainiac off.
             if (state.running) engineOffSince = now else if (now - engineOffSince > ENGINE_START_MS) return cancel()
+            // Do not rely on Android announcing new sounds: some head units do not.
+            if (now - lastScan > SCAN_MS) {
+                lastScan = now
+                engine.requestRescan()
+            }
+            lookForTrouble(m, state, now)
             m.tick(now, state.sessions.filter { it.active }.mapTo(mutableSetOf()) { it.app }, read(m, state))
             changed()
             if (measuring) main.postDelayed(this, LevelAverager.INTERVAL_MS) else measured(m)
         }
+    }
+
+    private fun lookForTrouble(m: Matcher, state: EngineState, now: Long) {
+        val app = (m.step as? Step.Open)?.app
+        hearing = state.sessions.filter { it.active && it.app != app?.key }.map { it.label }.distinct()
+        // The clock runs while the user is in the other app, where they cannot see the wizard.
+        if (app == null || app.key != waitingFor || screenOpen) {
+            if (app == null || app.key != waitingFor) trouble = null
+            waitingFor = app?.key
+            waitingSince = now
+            return
+        }
+        if (trouble != null || now - waitingSince < TROUBLE_MS || !state.running) return
+        trouble = when {
+            !state.dumpGranted -> Trouble.NO_PERMISSION
+            hearing.isNotEmpty() -> Trouble.OTHER_APP
+            else -> Trouble.NOTHING
+        }
+        AppLog.add("Nothing heard from ${app.key}: $trouble, hearing $hearing, sessions ${state.sessions}")
+        engine.keepSnapshot("while waiting for ${app.key}")
     }
 
     fun observe(listener: () -> Unit) {
@@ -71,6 +110,8 @@ class MatchController(private val context: Context, private val engine: GainEngi
         AppLog.add("Matching ${apps.joinToString { it.key }}${if (byEar) " by ear" else ""}")
         before = engine.state.controls
         engineOffSince = SystemClock.elapsedRealtime()
+        waitingFor = null
+        trouble = null
         // Only tried out at first. It is saved once every app is done.
         val m = Matcher(apps) { app, gain -> engine.setControl(app.key, AppControl(true, gain), save = matcher?.step == Step.Done) }
         matcher = m
@@ -152,6 +193,8 @@ class MatchController(private val context: Context, private val engine: GainEngi
 
     companion object {
         private const val ENGINE_START_MS = 5_000L
+        private const val SCAN_MS = 2_000L
+        private const val TROUBLE_MS = 30_000L
         private val PREFERRED_OUTPUTS = listOf(
             AudioDeviceInfo.TYPE_BLUETOOTH_A2DP, AudioDeviceInfo.TYPE_WIRED_HEADPHONES, AudioDeviceInfo.TYPE_WIRED_HEADSET,
             AudioDeviceInfo.TYPE_USB_DEVICE, AudioDeviceInfo.TYPE_BUILTIN_SPEAKER,

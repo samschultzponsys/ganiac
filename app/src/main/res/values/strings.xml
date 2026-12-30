@@ -128,6 +128,10 @@
     <string name="match_open">Open %1$s</string>
     <string name="match_listening">Listening to %1$s</string>
     <string name="match_keep_playing">Keep it playing for about 20 seconds.</string>
+    <string name="match_trouble_title">Gainiac cannot hear %1$s</string>
+    <string name="match_trouble_permission">Gainiac is missing the DUMP permission, so Android does not show it which app is playing. The main screen shows how to grant it.</string>
+    <string name="match_trouble_other">It hears %1$s instead. Go back and choose that app, or skip this one.</string>
+    <string name="match_trouble_nothing">Is the sound on in %1$s? If it is playing, this head unit hides it from Gainiac. Skip it, then save a log under Settings, Diagnostics.</string>
     <string name="match_skip">Skip this app</string>
     <string name="match_cancel">Cancel</string>
     <string name="match_next_title">Got it. Next: %1$s</string>

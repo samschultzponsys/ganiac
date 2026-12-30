@@ -208,6 +208,19 @@ class GainEngine(private val context: Context) {
         if (running) rescan()
     }
 
+    /** What Android reported at a moment that went wrong, for the saved log. */
+    @Volatile
+    var snapshot: String? = null
+        private set
+
+    fun keepSnapshot(why: String) {
+        scanner.post {
+            snapshot = "$why, ${java.time.LocalDateTime.now()}\n" + SessionDumpParser.Source.entries.joinToString("\n") { source ->
+                "--- ${source.service}\n" + runCatching { DumpReader.read(source.service) }.getOrElse { "not available: ${it.message}" }
+            }
+        }
+    }
+
     // ---- engine thread ----
 
     private fun onEngine(block: () -> Unit) {
