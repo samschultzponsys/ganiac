@@ -1,6 +1,5 @@
 package com.spazcat.gainiac
 
-import android.app.Activity
 import android.app.AlertDialog
 import android.content.ActivityNotFoundException
 import android.content.Context
@@ -14,7 +13,8 @@ import java.io.IOException
 import kotlin.concurrent.thread
 
 @Suppress("UseSwitchCompatOrMaterialCode")
-class SettingsActivity : Activity() {
+class SettingsActivity : PinHostActivity() {
+    private val pin by lazy { Pin(this) }
     private val engine get() = (application as GainiacApp).engine
 
     override fun attachBaseContext(base: Context) {
@@ -29,16 +29,50 @@ class SettingsActivity : Activity() {
         click(R.id.back) { finish() }
         findViewById<Switch>(R.id.boot_switch).apply {
             isChecked = prefs.startOnBoot
-            setOnCheckedChangeListener { _, on ->
-                prefs.startOnBoot = on
-                KeepAliveJob.update(context)
+            // The switch only moves once the PIN was right.
+            setOnClickListener {
+                val on = isChecked
+                isChecked = !on
+                withPin(!on && pin.toTurnOff) {
+                    isChecked = on
+                    prefs.startOnBoot = on
+                    KeepAliveJob.update(context)
+                }
             }
         }
+        click(R.id.pin_set) {
+            withPin(pin.isSet) { newPin { renderPin() } }
+        }
+        click(R.id.pin_remove) {
+            withPin(true) {
+                pin.remove()
+                renderPin()
+            }
+        }
+        pinSwitch(R.id.pin_open, { pin.toOpen }) { pin.toOpen = it }
+        pinSwitch(R.id.pin_off, { pin.toTurnOff }) { pin.toTurnOff = it }
+        renderPin()
         click(R.id.theme) { chooseTheme(prefs) }
         click(R.id.updates) { startActivity(Intent(this, ChangelogActivity::class.java)) }
         click(R.id.diagnostics) { startActivity(Intent(this, DiagnosticsActivity::class.java)) }
         click(R.id.export_settings) { export() }
         click(R.id.import_settings) { pickFile() }
+    }
+
+    private fun pinSwitch(id: Int, get: () -> Boolean, set: (Boolean) -> Unit) = findViewById<Switch>(id).setOnClickListener { view ->
+        val on = (view as Switch).isChecked
+        view.isChecked = get()
+        withPin(!on) {
+            set(on)
+            renderPin()
+        }
+    }
+
+    private fun renderPin() {
+        findViewById<Switch>(R.id.pin_open).apply { isEnabled = pin.isSet; isChecked = pin.toOpen }
+        findViewById<Switch>(R.id.pin_off).apply { isEnabled = pin.isSet; isChecked = pin.toTurnOff }
+        findViewById<Button>(R.id.pin_set).setText(if (pin.isSet) R.string.pin_change else R.string.pin_set)
+        findViewById<Button>(R.id.pin_remove).show(pin.isSet)
     }
 
     private fun export() {
@@ -62,6 +96,7 @@ class SettingsActivity : Activity() {
 
     @Deprecated("The replacement needs AndroidX")
     override fun onActivityResult(request: Int, result: Int, data: Intent?) {
+        super.onActivityResult(request, result, data)
         if (request == PICK_FILE && result == RESULT_OK) data?.data?.let(::load)
     }
 

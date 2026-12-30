@@ -16,11 +16,15 @@ class StartReceiver : BroadcastReceiver() {
         // Other apps can send this receiver anything, so only act on the broadcasts we expect.
         val wanted = when (intent.action) {
             Intent.ACTION_MY_PACKAGE_REPLACED -> true
-            Intent.ACTION_BOOT_COMPLETED, "android.intent.action.QUICKBOOT_POWERON" -> prefs.startOnBoot
+            Intent.ACTION_BOOT_COMPLETED, "android.intent.action.QUICKBOOT_POWERON", "com.htc.intent.action.QUICKBOOT_POWERON" -> prefs.startOnBoot
             else -> return
         }
         AppLog.add("${intent.action}: on=${prefs.active} wanted=$wanted")
-        if (wanted && prefs.active) GainService.start(context)
+        if (wanted && prefs.active) {
+            GainService.start(context)
+            // Many head units clear out background apps shortly after they start.
+            KeepAliveJob.checkSoon(context)
+        }
     }
 }
 
@@ -41,11 +45,26 @@ class KeepAliveJob : JobService() {
 
     companion object {
         private const val ID = 1
+        private const val SOON_ID = 2
+        private const val SOON_MS = 45_000L
+
+        /** One extra check in under a minute, for moments when Gainiac is likely to be killed. */
+        fun checkSoon(context: Context) {
+            context.getSystemService(JobScheduler::class.java).schedule(
+                JobInfo.Builder(SOON_ID, ComponentName(context, KeepAliveJob::class.java))
+                    .setMinimumLatency(SOON_MS)
+                    .setOverrideDeadline(2 * SOON_MS)
+                    .build(),
+            )
+        }
 
         fun update(context: Context) {
             val scheduler = context.getSystemService(JobScheduler::class.java)
             val prefs = Prefs(context)
-            if (!prefs.active) return scheduler.cancel(ID)
+            if (!prefs.active) {
+                scheduler.cancel(SOON_ID)
+                return scheduler.cancel(ID)
+            }
             val pending = scheduler.getPendingJob(ID)
             if (pending != null && pending.isPersisted == prefs.startOnBoot) return
             scheduler.schedule(

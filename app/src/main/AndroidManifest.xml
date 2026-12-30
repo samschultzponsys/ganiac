@@ -8,7 +8,7 @@
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
-    <!-- Optional, asked for during calibration. Android requires it to read audio levels. Nothing is recorded. -->
+    <!-- Optional, asked for by the matching wizard. Android requires it to read audio levels. Nothing is recorded. -->
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
     <!-- Turns session UIDs into app names. -->
     <uses-permission android:name="android.permission.QUERY_ALL_PACKAGES" />
@@ -42,6 +42,11 @@
         </activity>
 
         <activity
+            android:name=".PinActivity"
+            android:exported="false"
+            android:label="@string/pin_heading" />
+
+        <activity
             android:name=".HelpActivity"
             android:exported="false"
             android:label="@string/help"
@@ -72,9 +77,9 @@
             android:parentActivityName=".MainActivity" />
 
         <activity
-            android:name=".CalibrationActivity"
+            android:name=".MatchActivity"
             android:exported="false"
-            android:label="@string/calibrate"
+            android:label="@string/match"
             android:launchMode="singleTop"
             android:parentActivityName=".MainActivity" />
 
@@ -95,6 +100,7 @@
             <intent-filter>
                 <action android:name="android.intent.action.BOOT_COMPLETED" />
                 <action android:name="android.intent.action.QUICKBOOT_POWERON" />
+                <action android:name="com.htc.intent.action.QUICKBOOT_POWERON" />
                 <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
             </intent-filter>
         </receiver>

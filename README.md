@@ -67,7 +67,7 @@ Names differ between Eonon ROMs. Look for these and allow Gainiac in each one yo
 Set it up once. After that Gainiac starts with the head unit, stays in the background, and applies each app's gain whenever that app plays.
 
 - **Main screen**: one row per app. **-** and **+** change the gain by 1 dB, and the switch turns that app on or off. Anything that is playing shows up by itself; **Add app** adds one that is not. Tap a name to remove it.
-- **Master switch** (top right): off releases every effect, so audio is stock, and nothing runs in the background. Your levels are kept. The notification has a **Turn off** button that does the same.
+- **Master switch** (top right): off releases every effect, so audio is stock, and nothing runs in the background. Your levels are kept.
 - **Settings**: start with the head unit, theme, updates, and diagnostics.
 - **Copy levels to another car**: **Export** saves `gainiac-settings.json` to `Download/Gainiac`. Put it on the other head unit and use **Import** there. It replaces the levels on that unit. If a unit has no file picker, the app shows where to copy the file with adb.
 - **?** explains how to use the app.
@@ -75,26 +75,30 @@ Set it up once. After that Gainiac starts with the head unit, stays in the backg
 
 **Diagnostics** (in Settings) lists the raw audio sessions and what Android reports about each effect. It also has **Save log** and **Use LoudnessEnhancer instead**, a fallback to try if the normal effect does nothing.
 
-If the head unit kills Gainiac, Android starts it again, and a check about every 15 minutes covers the units that prevent that. Both work best with **Keep Gainiac running** allowed.
+## Match my apps
 
-## Calibrate
+This wizard makes your apps equally loud. Do it once, while parked.
 
-**Calibrate** matches your apps to each other. Do it while parked.
+1. Tap **Match my apps** and tick the apps you use.
+2. For each app, tap **Open**, play something typical, and keep it playing for about 20 seconds. A message says when to go on to the next one.
+3. That is it. Loud apps are turned down, quiet apps are turned up, and the levels are saved.
 
-1. Tap **Start**. The first time, tap **Allow measuring** first (see below).
-2. Open the app that already sounds right and play something typical. The other apps are matched to this one.
-3. Gainiac waits for the sound to settle, listens for at least 15 seconds, then asks **Is this the right level?** over the top of that app. Set the car volume where you like it and tap **Yes**.
-4. Open the next app. Gainiac suggests a gain and applies it so you can hear it. Adjust with **-1 dB** and **+1 dB**, then tap **Yes**. Repeat for each app.
-5. Go back to Gainiac and tap **Finish and save**. **Cancel and undo** puts everything back.
+To check an app, tap **Listen**. A pop-up over that app has **Quieter** and **Louder**. **Undo** puts back the levels you had before.
 
 Good to know:
 
-- Play similar things in each app, such as the same song. A quiet film scene and a loud song measure very differently.
-- The question waits as long as you need. Changing the volume while it listens starts the reading again.
-- If you match an app with the car volume instead, Gainiac works out the gain and asks you to turn the volume back. This only works if the head unit's knob moves Android's own volume.
-- If one app needs a lot of boost, Gainiac offers to lower all apps by the same amount, so loud moments are not squashed.
-- If the pop-up does not appear, allow notifications for Gainiac, or answer on the Calibrate screen.
-- **Measuring needs the microphone permission**, because Android requires it to read how loud an app is. The microphone is not used and nothing is recorded. If you say no, or the head unit blocks it, you calibrate by ear with the same steps.
+- The car volume does not matter while Gainiac listens, and you can open the apps in any order.
+- Play similar things, such as the same song. A quiet film scene and a loud song measure very differently, and so does a loud ad.
+- Gainiac aims for the middle between the loudest and the quietest app. If that would push an app's loud moments too far, it aims lower and turns the others down more.
+- **Listening needs the microphone permission**, because Android requires it to read how loud an app is. The microphone is not used and nothing is recorded. If you say no, or the head unit blocks it, the wizard lets you set the levels by ear.
+
+## Keeping it running, and the PIN
+
+Gainiac starts with the head unit and Android restarts it if something kills it. It also checks on itself shortly after a restart, after being swiped away, and about every 15 minutes. Allow **Keep Gainiac running** so Android lets it do all of that.
+
+**Settings > PIN lock** can ask for a PIN to open Gainiac, to turn it off, or both. After five wrong tries it waits 30 seconds.
+
+No normal app can stop someone from using **Force stop** or **Uninstall** in Android's own settings. After a force stop, Android keeps Gainiac off, even after a restart, until someone opens it. If you forget the PIN, clear Gainiac's data in Android's settings. That also removes your levels.
 
 ## In-car test checklist
 
@@ -106,7 +110,7 @@ Good to know:
 6. Repeat with YouTube and YouTube Music.
 7. Turn the effect off. Does the sound return to normal?
 8. Restart the head unit, and separately let it sleep and wake. Without opening Gainiac, play an app that has a gain. Is the gain still applied?
-9. Run **Calibrate** with two apps. Does it show a level while it listens? Does the question pop up over the other app? Do the apps match afterwards?
+9. Run **Match my apps**. Do the messages pop up over the other apps? Do the apps sound equally loud afterwards?
 10. Save the log from **Settings > Diagnostics**. Do this while Emby is playing with the effect on, so the log shows it.
 
 If nothing gets louder at step 3, open **Settings > Diagnostics**, turn on **Use LoudnessEnhancer instead** and try again before saving the log.
@@ -143,7 +147,7 @@ No ads, analytics or accounts. The app contacts only GitHub, and only to check f
 |---|---|
 | `DUMP` | See which app owns which audio session. Granted by the head unit, or by you over adb |
 | `MODIFY_AUDIO_SETTINGS` | Attach the gain effect |
-| `RECORD_AUDIO` | Optional. Read how loud an app is during calibration. Nothing is recorded |
+| `RECORD_AUDIO` | Optional. Read how loud an app is while matching. Nothing is recorded |
 | `QUERY_ALL_PACKAGES` | Show app names |
 | `RECEIVE_BOOT_COMPLETED` | Start with the head unit |
 | `REQUEST_IGNORE_BATTERY_OPTIMIZATIONS` | Show the **Keep Gainiac running** pop-up |
@@ -156,7 +160,7 @@ GitHub Actions builds everything.
 
 - **Every push** that changes the app runs the unit tests and uploads an APK to the run's page, under Artifacts. It is kept for 7 days.
 - **To release**: raise `gainiacVersion` in `gradle.properties`, add that version to `CHANGELOG.md`, then go to Actions > **Build** > **Run workflow**, tick **Publish this build as a GitHub Release**, and run it. Pushing a tag such as `v0.2` does the same.
-- **Emulator test** (manual) runs the app on Android 10, 11, 12, 13 and 14. It measures that gain really changes another app's loudness, that calibration matches two apps, that self-update keeps the `DUMP` grant, and that gains come back by themselves after an update, a kill and a reboot.
+- **Emulator test** (manual) runs the app on Android 10, 11, 12, 13 and 14. It measures that gain really changes another app's loudness, that the wizard matches two apps, that the PIN lock works, that self-update keeps the `DUMP` grant, and that gains come back by themselves after an update, a kill and a reboot.
 
 ### Create the signing key
 

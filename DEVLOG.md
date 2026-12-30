@@ -4,7 +4,7 @@ Working notes for the next session. No GitHub issues exist yet.
 
 ## State
 
-0.3 is feature complete: background operation, main screen, app picker, export and import. The original plan was to wait for in-car results first; the owner chose to build it all now. **No head unit has been tested yet.** They will send a log saved by the app.
+The app is feature complete. The original plan was to wait for in-car results first; the owner chose to build it all now. **No head unit has been tested yet.** They will send a log saved by the app.
 
 0.3 is the first release signed with the permanent key (certificate SHA-256 starts `8d8c339f`). Every later release must show the same certificate.
 
@@ -27,12 +27,13 @@ Not tested anywhere: the GitHub download half of the updater against a real newe
 - **Gain is set per app, not per session**, so it survives the new session each video creates. Saved with its switch as one JSON string, the same format as the export file (`SettingsFile`).
 - **DynamicsProcessing variant** must be `FAVOR_FREQUENCY_RESOLUTION`. AOSP rejects the other one with "bad parameter value". Found by the emulator test.
 - **Effects are never attached to session 0 or below**; `GainEffect.create` refuses.
-- **Calibration** (`calibrate/`). `Calibrator` is a pure state machine with unit tests; `CalibrationController` feeds it. Levels come from `Visualizer` on the app's own session, never session 0. AOSP runs Visualizer first in the chain, and DynamicsProcessing takes over the volume step, so readings do not depend on the volume. LoudnessEnhancer does not, so the volume is subtracted there. Apps are always measured at 0 dB.
-- **The question is a heads-up notification**, not an overlay, because an overlay needs another special grant.
-- **The service takes the microphone type only while calibrating**, since Android 11+ may block background metering without it.
-- **Staying alive**: sticky foreground service, `StartReceiver` (boot, quick boot, after an update), and `KeepAliveJob` about every 15 minutes. Android 12+ may refuse a background start unless the app is on the battery whitelist, so the main screen offers Android's own pop-up until it is. Waking rescans, which repairs dead effects.
+- **Matching wizard** (`calibrate/`). 0.2 to 0.5 had "Calibrate" with a reference app and questions about the volume; the owner found it very confusing, so 0.6 replaced it. `Matcher` is a pure state machine with unit tests; `MatchController` feeds it. It listens to every app at 0 dB first, then aims for the middle of the loudest and quietest. Levels come from `Visualizer` on the app's own session, never session 0. AOSP runs Visualizer first in the chain, and DynamicsProcessing takes over the volume step, so readings do not depend on the volume. LoudnessEnhancer does not, so the volume is subtracted there.
+- **Messages over other apps are heads-up notifications**, not an overlay, because an overlay needs another special grant.
+- **PIN** (`Pin.kt`): salted PBKDF2 hash in its own preferences file, never exported. `PinLock` covers every activity through lifecycle callbacks, with 30 seconds of grace and none of it while matching. Force stop and uninstall cannot be blocked by a normal app.
+- **The service takes the microphone type only while listening**, since Android 11+ may block background metering without it.
+- **Staying alive**: sticky foreground service, `StartReceiver` (boot, quick boot, after an update), and `KeepAliveJob` about every 15 minutes plus once within 90 seconds after a boot, swipe or stop. Android 12+ may refuse a background start unless the app is on the battery whitelist, so the main screen offers Android's own pop-up until it is. Waking rescans, which repairs dead effects.
 - **`Prefs.active` is the master switch.** Off stops the service and cancels the job.
-- **Calibration trials are not saved** (`setControl(save = false)`), so a kill halfway keeps the old levels.
+- **Levels are not saved until matching is done** (`setControl(save = false)`), so a kill halfway keeps the old levels.
 - **`docs/make-signing-key.html`** is self-contained with node-forge inlined, and a CSP blocks all network use. Its output was checked with keytool and apksigner.
 - **No AppCompat or Compose.** The only runtime dependency is the Kotlin standard library.
 - **Repo name** is `ganiac`; the app is Gainiac. `UPDATE_REPO` in `app/build.gradle.kts` is the only place it matters. GitHub redirects after a rename.
@@ -44,7 +45,7 @@ Not tested anywhere: the GitHub download half of the updater against a real newe
 - `audio/DumpReader.kt` reads a service dump through its binder, then `dumpsys` as fallback
 - `audio/GainEffect.kt`, `SessionEffect.kt` one effect, its ramp and its error handling
 - `audio/GainEngine.kt` scanning and matching effects to sessions
-- `calibrate/` calibration steps, level meter and pop-up
+- `calibrate/` matching steps, level meter and pop-ups
 - `update/` GitHub release check, download, install
 - `tonefixture/` and `scripts/emulator-test.sh` emulator proof, never shipped
 

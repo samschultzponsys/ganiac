@@ -14,15 +14,15 @@ import android.content.pm.PackageManager
 import android.content.pm.ServiceInfo
 import android.os.Build
 import com.spazcat.gainiac.audio.EngineState
-import com.spazcat.gainiac.calibrate.CalibrationPrompt
+import com.spazcat.gainiac.calibrate.MatchPrompt
 
 /** Keeps the process, and so the effects, alive while another app is on screen. */
 class GainService : Service() {
     private val engine get() = (application as GainiacApp).engine
-    private val calibration get() = (application as GainiacApp).calibration
-    private val prompt by lazy { CalibrationPrompt(this) }
+    private val matching get() = (application as GainiacApp).matching
+    private val prompt by lazy { MatchPrompt(this) }
     private var shownText: String? = null
-    private var calibrating = false
+    private var measuring = false
     private val updater get() = (application as GainiacApp).updater
     private val onUpdate: () -> Unit = { announceUpdate() }
 
@@ -34,7 +34,7 @@ class GainService : Service() {
             updater.autoCheck()
         }
     }
-    private val onCalibration: () -> Unit = { calibrationChanged() }
+    private val onMatching: () -> Unit = { matchingChanged() }
     private val observer: (EngineState) -> Unit = { updateNotification(it) }
 
     override fun onBind(intent: Intent?) = null
@@ -49,7 +49,7 @@ class GainService : Service() {
         goForeground()
         engine.start()
         engine.observe(observer)
-        calibration.observe(onCalibration)
+        matching.observe(onMatching)
         updater.observe(onUpdate)
         // Sent only by the system, so no export flag is needed.
         registerReceiver(wake, IntentFilter(Intent.ACTION_SCREEN_ON).apply { addAction(Intent.ACTION_DREAMING_STOPPED) })
@@ -62,25 +62,30 @@ class GainService : Service() {
             ACTION_TURN_OFF -> {
                 Prefs(this).active = false
                 KeepAliveJob.update(this)
-                calibration.cancel()
+                if (matching.measuring) matching.cancel()
                 // Fade out first; onDestroy then has nothing left to release.
                 engine.stop { if (!Prefs(this).active) stopSelf() else engine.start() }
             }
-            ACTION_CAL_ACCEPT -> calibration.accept()
-            ACTION_CAL_UP -> calibration.nudge(1)
-            ACTION_CAL_DOWN -> calibration.nudge(-1)
+            ACTION_LOUDER -> matching.checking?.let { matching.nudge(it.key, 1) }
+            ACTION_QUIETER -> matching.checking?.let { matching.nudge(it.key, -1) }
             else -> if (Prefs(this).active) engine.start() else stopSelf()
         }
         // Android brings a sticky service back by itself if it has to kill it.
         return if (Prefs(this).active) START_STICKY else START_NOT_STICKY
     }
 
+    /** Swiping Gainiac away from the recent apps kills the whole process on some head units. */
+    override fun onTaskRemoved(rootIntent: Intent?) {
+        if (Prefs(this).active) KeepAliveJob.checkSoon(this)
+    }
+
     override fun onDestroy() {
+        if (Prefs(this).active) KeepAliveJob.checkSoon(this)
         running = false
         unregisterReceiver(wake)
         updater.stopObserving(onUpdate)
-        calibration.stopObserving(onCalibration)
-        calibration.cancel()
+        matching.stopObserving(onMatching)
+        if (matching.measuring) matching.cancel()
         prompt.cancel()
         engine.stopObserving(observer)
         engine.releaseNow()
@@ -106,12 +111,12 @@ class GainService : Service() {
         )
     }
 
-    private fun calibrationChanged() {
-        if (calibrating != calibration.active) {
-            calibrating = calibration.active
+    private fun matchingChanged() {
+        if (measuring != matching.measuring) {
+            measuring = matching.measuring
             goForeground()
         }
-        prompt.update(calibration)
+        prompt.update(matching)
     }
 
     /** Android only lets a background app measure levels while its service has the microphone type. */
@@ -119,8 +124,8 @@ class GainService : Service() {
         val shown = notification(shownText ?: getString(R.string.notification_idle))
         when {
             Build.VERSION.SDK_INT >= 30 -> {
-                val measuring = calibrating && checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED
-                startForeground(NOTIFICATION_ID, shown, if (measuring) ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE else 0)
+                val listening = measuring && checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED
+                startForeground(NOTIFICATION_ID, shown, if (listening) ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE else 0)
             }
             Build.VERSION.SDK_INT >= 29 -> startForeground(NOTIFICATION_ID, shown, 0)
             else -> startForeground(NOTIFICATION_ID, shown)
@@ -140,7 +145,6 @@ class GainService : Service() {
 
     private fun notification(text: String): Notification {
         val open = PendingIntent.getActivity(this, 0, Intent(this, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE)
-        val stop = PendingIntent.getService(this, 1, intent(this, ACTION_TURN_OFF), PendingIntent.FLAG_IMMUTABLE)
         return Notification.Builder(this, CHANNEL)
             .setSmallIcon(R.drawable.ic_notification)
             .setContentTitle(getString(R.string.app_name))
@@ -148,7 +152,6 @@ class GainService : Service() {
             .setContentIntent(open)
             .setOngoing(true)
             .setOnlyAlertOnce(true)
-            .addAction(Notification.Action.Builder(null, getString(R.string.turn_off), stop).build())
             .build()
     }
 
@@ -162,9 +165,8 @@ class GainService : Service() {
         /** True while the service exists in this process. */
         var running = false
             private set
-        const val ACTION_CAL_ACCEPT = "com.spazcat.gainiac.CAL_ACCEPT"
-        const val ACTION_CAL_UP = "com.spazcat.gainiac.CAL_UP"
-        const val ACTION_CAL_DOWN = "com.spazcat.gainiac.CAL_DOWN"
+        const val ACTION_LOUDER = "com.spazcat.gainiac.LOUDER"
+        const val ACTION_QUIETER = "com.spazcat.gainiac.QUIETER"
 
         private fun intent(context: Context, action: String?) = Intent(context, GainService::class.java).setAction(action)
 

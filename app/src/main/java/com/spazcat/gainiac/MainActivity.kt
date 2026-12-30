@@ -25,7 +25,7 @@ import com.spazcat.gainiac.audio.MIN_GAIN_DB
 
 /** One row per app, with its gain and switch, plus the master switch. */
 @Suppress("UseSwitchCompatOrMaterialCode") // No AppCompat dependency on purpose.
-class MainActivity : Activity() {
+class MainActivity : PinHostActivity() {
     private val app get() = application as GainiacApp
     private val engine get() = app.engine
 
@@ -45,16 +45,17 @@ class MainActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_main)
-        master.setOnCheckedChangeListener { _, on ->
-            if (!binding) {
-                GainService.setActive(this, on)
-                render(engine.state)
-            }
+        master.setOnClickListener {
+            if (master.isChecked) return@setOnClickListener setActive(true)
+            // It only moves once the user confirms.
+            master.isChecked = true
+            if (Pin(this).toTurnOff) withPin(true) { setActive(false) } else confirmTurnOff()
         }
         open(R.id.help, HelpActivity::class.java)
         open(R.id.settings, SettingsActivity::class.java)
         open(R.id.add_app, AppPickerActivity::class.java)
-        open(R.id.calibrate, CalibrationActivity::class.java)
+        open(R.id.match, MatchActivity::class.java)
+        open(R.id.match_start, MatchActivity::class.java)
         open(R.id.version, ChangelogActivity::class.java)
         copyOnTap(R.id.dump_command)
         copyOnTap(R.id.battery_command)
@@ -102,13 +103,27 @@ class MainActivity : Activity() {
         findViewById<View>(R.id.battery_manual).show(true)
     }
 
+    private fun setActive(on: Boolean) {
+        GainService.setActive(this, on)
+        render(engine.state)
+    }
+
+    private fun confirmTurnOff() {
+        AlertDialog.Builder(this)
+            .setTitle(R.string.turn_off_title)
+            .setMessage(R.string.turn_off_text)
+            .setPositiveButton(R.string.turn_off) { _, _ -> setActive(false) }
+            .setNegativeButton(android.R.string.cancel, null)
+            .show()
+    }
+
     private fun render(state: EngineState) {
         val on = Prefs(this).active
-        binding = true
         master.isChecked = on
-        binding = false
         findViewById<View>(R.id.off_note).show(!on)
-        findViewById<View>(R.id.calibrate).isEnabled = state.running
+        // New users get the wizard offered in full. After that it is one button.
+        findViewById<View>(R.id.welcome).show(state.controls.isEmpty())
+        findViewById<View>(R.id.match).show(state.controls.isNotEmpty())
         findViewById<View>(R.id.dump_missing).show(state.running && !state.dumpGranted)
         findViewById<TextView>(R.id.scan_error).apply {
             show(state.errors.isNotEmpty())

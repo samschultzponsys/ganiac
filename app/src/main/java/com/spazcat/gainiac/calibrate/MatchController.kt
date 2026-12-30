@@ -1,0 +1,164 @@
+package com.spazcat.gainiac.calibrate
+
+import android.content.ActivityNotFoundException
+import android.content.Context
+import android.content.Intent
+import android.media.AudioDeviceInfo
+import android.media.AudioManager
+import android.os.Handler
+import android.os.Looper
+import android.os.SystemClock
+import com.spazcat.gainiac.AppLog
+import com.spazcat.gainiac.audio.AppControl
+import com.spazcat.gainiac.audio.EffectKind
+import com.spazcat.gainiac.audio.EngineState
+import com.spazcat.gainiac.audio.GainEngine
+
+/** Runs a [Matcher] against the real device. Main thread only. */
+class MatchController(private val context: Context, private val engine: GainEngine) {
+    private val main = Handler(Looper.getMainLooper())
+    private val audio = context.getSystemService(AudioManager::class.java)
+    private val meter = LevelMeter()
+    private val listeners = mutableSetOf<() -> Unit>()
+    private var before: Map<String, AppControl> = emptyMap()
+    private var engineOffSince = 0L
+
+    var matcher: Matcher? = null
+        private set
+
+    /** True while apps are being listened to, but not while the result is shown. */
+    val measuring get() = matcher.let { it != null && it.step != Step.Done }
+
+    /** The app the user opened from the result to hear how it sounds now. */
+    var checking: MatchApp? = null
+        private set
+
+    /** True while the wizard is on screen. It says everything itself, so no pop-up is needed. */
+    var screenOpen = false
+        set(value) {
+            field = value
+            if (value) checking = null
+            changed()
+        }
+
+    private val tick = object : Runnable {
+        override fun run() {
+            val m = matcher ?: return
+            val state = engine.state
+            val now = SystemClock.elapsedRealtime()
+            // The engine may need a moment to start, but if it stays off someone turned Gainiac off.
+            if (state.running) engineOffSince = now else if (now - engineOffSince > ENGINE_START_MS) return cancel()
+            m.tick(now, state.sessions.filter { it.active }.mapTo(mutableSetOf()) { it.app }, read(m, state))
+            changed()
+            if (measuring) main.postDelayed(this, LevelAverager.INTERVAL_MS) else measured(m)
+        }
+    }
+
+    fun observe(listener: () -> Unit) {
+        listeners += listener
+        listener()
+    }
+
+    fun stopObserving(listener: () -> Unit) {
+        listeners -= listener
+    }
+
+    private fun changed() = listeners.toList().forEach { it() }
+
+    /** [byEar] goes straight to the result, with every app at 0 dB. */
+    fun start(apps: List<MatchApp>, byEar: Boolean = false) {
+        cancel()
+        AppLog.add("Matching ${apps.joinToString { it.key }}${if (byEar) " by ear" else ""}")
+        before = engine.state.controls
+        engineOffSince = SystemClock.elapsedRealtime()
+        // Only tried out at first. It is saved once every app is done.
+        val m = Matcher(apps) { app, gain -> engine.setControl(app.key, AppControl(true, gain), save = matcher?.step == Step.Done) }
+        matcher = m
+        if (byEar) {
+            repeat(apps.size) { m.skip() }
+            measured(m)
+        } else {
+            tick.run()
+        }
+    }
+
+    fun skip() {
+        val m = matcher ?: return
+        m.skip()
+        if (m.step == Step.Done) measured(m) else changed()
+    }
+
+    private fun measured(m: Matcher) {
+        main.removeCallbacks(tick)
+        meter.release()
+        AppLog.add("Matched: " + m.apps.joinToString { "${it.key} ${m.gains[it.key]} dB (heard ${m.heard[it.key]})" })
+        m.apps.forEach { engine.setControl(it.key, AppControl(true, m.gains.getValue(it.key))) }
+        changed()
+    }
+
+    fun nudge(key: String, by: Int) {
+        matcher?.nudge(key, by)
+        changed()
+    }
+
+    /** Opens an app for the user. During the result, a pop-up then lets them fine-tune it from there. */
+    fun open(app: MatchApp): Boolean {
+        val intent = launchIntent(context, app.key) ?: return false
+        try {
+            context.startActivity(intent)
+        } catch (_: ActivityNotFoundException) {
+            return false
+        }
+        if (matcher?.step == Step.Done) checking = app
+        return true
+    }
+
+    /** Keeps the result, which is already saved. */
+    fun finish() {
+        matcher = null
+        checking = null
+        changed()
+    }
+
+    /** Puts every app back to how it was. */
+    fun cancel() {
+        val m = matcher ?: return
+        AppLog.add("Matching undone")
+        main.removeCallbacks(tick)
+        meter.release()
+        matcher = null
+        checking = null
+        for (app in m.apps) before[app.key]?.let { engine.setControl(app.key, it) } ?: engine.remove(app.key)
+        changed()
+    }
+
+    private fun read(m: Matcher, state: EngineState): Reading? {
+        val app = (m.step as? Step.Listening)?.app ?: return null
+        val session = state.sessions.find { it.app == app.key && it.active }?.sessionId ?: return null
+        val raw = meter.read(session)?.takeIf { it.rmsDb > LevelAverager.SILENCE_DB + 1 } ?: return null
+        // DynamicsProcessing takes over the volume step, so the meter sees the app's own level. LoudnessEnhancer
+        // does not, so there the volume has to be taken back out.
+        val offset = if (state.kind == EffectKind.LOUDNESS) volumeDb() ?: 0f else 0f
+        return Reading(raw.rmsDb - offset, raw.peakDb - offset)
+    }
+
+    private fun volumeDb(): Float? {
+        if (audio.isVolumeFixed) return null
+        val outputs = audio.getDevices(AudioManager.GET_DEVICES_OUTPUTS).map { it.type }
+        val device = PREFERRED_OUTPUTS.firstOrNull { it in outputs } ?: AudioDeviceInfo.TYPE_BUILTIN_SPEAKER
+        val index = audio.getStreamVolume(AudioManager.STREAM_MUSIC)
+        return runCatching { audio.getStreamVolumeDb(AudioManager.STREAM_MUSIC, index, device) }.getOrNull()?.takeIf { it.isFinite() && it > -90f }
+    }
+
+    companion object {
+        private const val ENGINE_START_MS = 5_000L
+        private val PREFERRED_OUTPUTS = listOf(
+            AudioDeviceInfo.TYPE_BLUETOOTH_A2DP, AudioDeviceInfo.TYPE_WIRED_HEADPHONES, AudioDeviceInfo.TYPE_WIRED_HEADSET,
+            AudioDeviceInfo.TYPE_USB_DEVICE, AudioDeviceInfo.TYPE_BUILTIN_SPEAKER,
+        )
+
+        fun launchIntent(context: Context, app: String): Intent? = context.packageManager.run {
+            getLaunchIntentForPackage(app) ?: getLeanbackLaunchIntentForPackage(app)
+        }?.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+    }
+}

@@ -2,8 +2,6 @@ package com.spazcat.gainiac
 
 import android.app.Activity
 import android.content.Context
-import android.content.Intent
-import android.graphics.drawable.Drawable
 import android.os.Bundle
 import android.view.View
 import android.view.ViewGroup
@@ -17,8 +15,6 @@ import kotlin.concurrent.thread
 
 /** Adds an app before it has ever played anything. */
 class AppPickerActivity : Activity() {
-    private class Entry(val app: String, val label: String, val icon: Drawable)
-
     override fun attachBaseContext(base: Context) {
         super.attachBaseContext(base)
         applyTheme(base)
@@ -29,19 +25,14 @@ class AppPickerActivity : Activity() {
         setContentView(R.layout.activity_app_picker)
         findViewById<Button>(R.id.back).setOnClickListener { finish() }
         val engine = (application as GainiacApp).engine
-        val known = engine.state.controls.keys + packageName
+        val known = engine.state.controls.keys
         thread {
-            // Loading icons is slow on a head unit, so keep it off the main thread.
-            val launcher = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
-            val apps = packageManager.queryIntentActivities(launcher, 0).map { it.activityInfo.applicationInfo }
-                .distinctBy { it.packageName }.filter { it.packageName !in known }
-                .map { Entry(it.packageName, it.loadLabel(packageManager).toString(), it.loadIcon(packageManager)) }
-                .sortedBy { it.label.lowercase() }
+            val apps = AppNames.installed(this).filter { it.app !in known }
             runOnUiThread { if (!isDestroyed) fill(apps) }
         }
     }
 
-    private fun fill(apps: List<Entry>) {
+    private fun fill(apps: List<InstalledApp>) {
         findViewById<View>(R.id.loading).show(false)
         findViewById<ListView>(R.id.picker_list).apply {
             adapter = object : BaseAdapter() {

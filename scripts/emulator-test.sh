@@ -21,10 +21,12 @@ adb shell am instrument -w -e class $pkg.GainOnDeviceTest $runner | tee results/
 grep -q "OK (1 test)" results/gain.txt
 
 adb shell pm grant $pkg android.permission.RECORD_AUDIO
-adb shell am instrument -w -e class $pkg.CalibrationOnDeviceTest $runner | tee results/calibration.txt
-grep -q "OK (1 test)" results/calibration.txt
+adb shell am instrument -w -e class $pkg.MatchOnDeviceTest $runner | tee results/match.txt
+grep -q "OK (1 test)" results/match.txt
+adb shell am instrument -w -e class $pkg.PinOnDeviceTest $runner | tee results/pin.txt
+grep -q "OK (1 test)" results/pin.txt
 
-# Calibration left the loud app at 0 dB and the quiet one at +9 dB. Both must measure the same whenever Gainiac works,
+# The wizard turned the loud app down and the quiet one up. Both must measure the same whenever Gainiac works,
 # and 9 dB apart when it does not. The fixture logs its level in hundredths of a dB.
 rms() {
   adb shell am force-stop com.spazcat.gainiac.tone; adb shell am force-stop com.spazcat.gainiac.tone.quiet
@@ -87,8 +89,11 @@ adb shell dumpsys package $pkg | grep 'android.permission.DUMP: granted=true' | 
 wait_serving "self-update"; matched "after self-update, never opened"
 
 adb shell input keyevent HOME
-adb shell "kill -9 \$(pidof $pkg)"
-sleep 1; wait_serving "kill"; matched "after being killed, never opened"
+for n in 1 2 3; do
+  adb shell "kill -9 \$(pidof $pkg)"
+  sleep 1; wait_serving "kill $n"
+done
+matched "after being killed three times, never opened"
 
 boot_id() { timeout 5 adb shell cat /proc/sys/kernel/random/boot_id 2>/dev/null | tr -d '\r' || true; }
 old=$(boot_id); adb reboot

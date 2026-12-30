@@ -25,10 +25,15 @@
                     <TextView android:id="@+id/battery_command" style="@style/Body" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:background="@drawable/row" android:gravity="center_vertical" android:minHeight="56dp" android:padding="12dp" android:text="@string/battery_command" android:typeface="monospace" />
                 </LinearLayout>
             </LinearLayout>
+            <LinearLayout android:id="@+id/welcome" style="@style/Card" android:visibility="gone">
+                <TextView  style="@style/Title" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/match_title" />
+                <TextView  style="@style/Body" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="6dp" android:text="@string/welcome_text" />
+                <Button android:id="@+id/match_start" style="@style/BigButton" android:text="@string/welcome_start" />
+            </LinearLayout>
             <LinearLayout style="@style/Card">
                 <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center_vertical" android:orientation="horizontal">
                     <TextView style="@style/Heading" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:text="@string/apps" />
-                    <Button android:id="@+id/calibrate" style="@style/BarButton" android:text="@string/calibrate" />
+                    <Button android:id="@+id/match" style="@style/BarButton" android:text="@string/match" />
                     <Button android:id="@+id/add_app" style="@style/BarButton" android:text="@string/add_app" />
                 </LinearLayout>
                 <TextView android:id="@+id/scan_error" style="@style/Dim" android:layout_width="match_parent" android:layout_height="wrap_content" android:textColor="@color/warning" android:visibility="gone" />

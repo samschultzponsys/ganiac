@@ -15,8 +15,9 @@ android {
     // Two apps with a known difference in loudness, for the calibration test.
     flavorDimensions += "level"
     productFlavors {
-        create("loud") { buildConfigField("double", "LEVEL_DB", "-24.0") }
+        create("loud") { manifestPlaceholders["label"] = "Loud app"; buildConfigField("double", "LEVEL_DB", "-24.0") }
         create("quiet") {
+            manifestPlaceholders["label"] = "Quiet app"
             applicationIdSuffix = ".quiet"
             buildConfigField("double", "LEVEL_DB", "-33.0")
         }

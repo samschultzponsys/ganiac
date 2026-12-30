@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.6
+
+- New wizard, **Match my apps**: tick your apps, play something in each one when asked, and Gainiac makes them equally loud. Loud apps go down, quiet apps go up. It replaces Calibrate, and there is no main app to choose and no volume to set
+- After matching, tap Listen to check an app and use Quieter or Louder without leaving it
+- Harder to stop: an extra check shortly after a restart, after being swiped away and after being killed. The notification no longer has a Turn off button, and turning Gainiac off asks first
+- Optional PIN to open Gainiac, to turn it off, or both (Settings > PIN lock)
+- Shorter, simpler instructions behind the ? button
+
 ## 0.5
 
 - A ? button on the main screen explains how to use the app

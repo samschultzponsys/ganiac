@@ -11,6 +11,13 @@
                 <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal"><Button android:id="@+id/theme" style="@style/BarButton" android:text="@string/theme" /><Button android:id="@+id/updates" style="@style/BarButton" android:text="@string/updates" /></LinearLayout>
             </LinearLayout>
             <LinearLayout style="@style/Card">
+                <TextView style="@style/Heading" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/pin_heading" />
+                <TextView style="@style/Dim" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="4dp" android:text="@string/pin_text" />
+                <Switch android:id="@+id/pin_open" style="@style/Body" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="64dp" android:text="@string/pin_to_open" android:textSize="18sp" />
+                <Switch android:id="@+id/pin_off" style="@style/Body" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="64dp" android:text="@string/pin_to_turn_off" android:textSize="18sp" />
+                <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal"><Button android:id="@+id/pin_set" style="@style/BarButton" android:text="@string/pin_set" /><Button android:id="@+id/pin_remove" style="@style/BarButton" android:text="@string/pin_remove" /></LinearLayout>
+            </LinearLayout>
+            <LinearLayout style="@style/Card">
                 <TextView style="@style/Heading" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/copy_title" />
                 <TextView style="@style/Dim" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="4dp" android:text="@string/copy_text" />
                 <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal"><Button android:id="@+id/export_settings" style="@style/BarButton" android:text="@string/export_settings" /><Button android:id="@+id/import_settings" style="@style/BarButton" android:text="@string/import_settings" /></LinearLayout>
