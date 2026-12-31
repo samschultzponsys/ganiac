@@ -120,7 +120,7 @@ PY
 python3 -m http.server 8765 -d "$web" >/dev/null 2>&1 & server=$!
 adb reverse tcp:8765 tcp:8765
 adb shell am start -a android.intent.action.VIEW -d http://localhost:8765/index.html org.chromium.webview_shell >/dev/null || true
-sleep 8; adb shell input tap 640 400; sleep 6
+sleep 8; adb shell input tap 300 400; sleep 6
 adb exec-out screencap -p > results/web.png || true
 for s in audio media.audio_policy media.audio_flinger; do adb shell dumpsys $s > results/web-$s.txt; done
 adb shell am start -n $pkg/.MainActivity >/dev/null; sleep 4
