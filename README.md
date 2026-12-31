@@ -77,19 +77,21 @@ Set it up once. After that Gainiac starts with the head unit, stays in the backg
 
 ## Match my apps
 
-This wizard makes your apps equally loud. Do it once, while parked.
+This wizard makes your apps as loud as the one you like best. Do it once, while parked.
 
 1. Tap **Match my apps** and tick the apps you use.
-2. For each app, tap **Open**, play something typical, and keep it playing for about 20 seconds. A message says when to go on to the next one.
-3. That is it. Loud apps are turned down, quiet apps are turned up, and the levels are saved.
+2. Pick the baseline: the app that sounds right to you. It stays as it is, and the others are matched to it.
+3. Open it, play something typical, and turn the volume to where you like it. After about 20 seconds, tap **Volume is good**.
+4. For each other app, tap **Open**, play something, and keep it playing for about 20 seconds. A message says when to go on to the next one.
+5. That is it. The other apps are turned up or down to match, and the levels are saved.
 
 To check an app, tap **Listen**. A pop-up over that app has **Quieter** and **Louder**. **Undo** puts back the levels you had before.
 
 Good to know:
 
-- The car volume does not matter while Gainiac listens, and you can open the apps in any order.
+- Changing the volume does not disturb the measuring. Leaving it alone just makes it easier to hear the result. After the baseline, you can open the apps in any order.
 - Play similar things, such as the same song. A quiet film scene and a loud song measure very differently, and so does a loud ad.
-- Gainiac aims for the middle between the loudest and the quietest app. If that would push an app's loud moments too far, it aims lower and turns the others down more.
+- If an app needs a big boost to reach the baseline, a limiter holds back its loudest moments so they do not distort. The wizard tells you when that is likely. Matching to a quieter app avoids it.
 - **Listening needs the microphone permission**, because Android requires it to read how loud an app is. The microphone is not used and nothing is recorded. If you say no, or the head unit blocks it, the wizard lets you set the levels by ear.
 
 ## Keeping it running, and the PIN

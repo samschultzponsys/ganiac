@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.8
+
+- The matching wizard starts with a baseline: pick the app that sounds right, play something in it, and set the volume to where you like it. The other apps are turned up or down to match it, and the baseline itself is left alone
+- The result says so if the volume was changed since, or if an app needed so much boost that its loudest moments may sound flat
+
 ## 0.7
 
 - Opening the Updates page now checks right away, instead of showing the answer from hours ago

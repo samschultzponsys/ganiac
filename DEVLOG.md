@@ -14,6 +14,7 @@ Not tested anywhere: the GitHub download half of the updater against a real newe
 
 ## What the car has told us
 
+- 0.6: the wizard sat on Chrome for 3 minutes without a word. Cause unknown. 0.7 added polling, toasts and a reason after 30 seconds, and the owner then reported that it works in preliminary testing.
 - The owner's head unit showed `DUMP` as granted after a plain sideload of an early version, with no adb used. The ROM seems to grant it at install. An in-app adb client was considered for units that do not; it is not built, because this one does not need it. The owner does not want to use adb at all.
 
 ## Decisions
@@ -27,7 +28,7 @@ Not tested anywhere: the GitHub download half of the updater against a real newe
 - **Gain is set per app, not per session**, so it survives the new session each video creates. Saved with its switch as one JSON string, the same format as the export file (`SettingsFile`).
 - **DynamicsProcessing variant** must be `FAVOR_FREQUENCY_RESOLUTION`. AOSP rejects the other one with "bad parameter value". Found by the emulator test.
 - **Effects are never attached to session 0 or below**; `GainEffect.create` refuses.
-- **Matching wizard** (`calibrate/`). 0.2 to 0.5 had "Calibrate" with a reference app and questions about the volume; the owner found it very confusing, so 0.6 replaced it. `Matcher` is a pure state machine with unit tests; `MatchController` feeds it. It listens to every app at 0 dB first, then aims for the middle of the loudest and quietest. Levels come from `Visualizer` on the app's own session, never session 0. AOSP runs Visualizer first in the chain, and DynamicsProcessing takes over the volume step, so readings do not depend on the volume. LoudnessEnhancer does not, so the volume is subtracted there.
+- **Matching wizard** (`calibrate/`). 0.2 to 0.5 had "Calibrate" with a reference app and questions about the volume; the owner found it very confusing, so 0.6 replaced it. `Matcher` is a pure state machine with unit tests; `MatchController` feeds it. Since 0.8 (owner's request) the user picks a baseline app and a comfortable volume first; the baseline stays at 0 dB and the rest are matched to it. Every app is listened to at 0 dB. The volume is only read, never set. Levels come from `Visualizer` on the app's own session, never session 0. AOSP runs Visualizer first in the chain, and DynamicsProcessing takes over the volume step, so readings do not depend on the volume. LoudnessEnhancer does not, so the volume is subtracted there.
 - **Messages over other apps are heads-up notifications**, not an overlay, because an overlay needs another special grant.
 - **PIN** (`Pin.kt`): salted PBKDF2 hash in its own preferences file, never exported. `PinLock` covers every activity through lifecycle callbacks, with 30 seconds of grace and none of it while matching. Force stop and uninstall cannot be blocked by a normal app.
 - **The service takes the microphone type only while listening**, since Android 11+ may block background metering without it.

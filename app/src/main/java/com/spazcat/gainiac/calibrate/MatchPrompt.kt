@@ -34,6 +34,7 @@ class MatchPrompt(private val context: Context) {
         val event = when {
             step is Step.Listening -> "listening ${step.app.key}"
             step is Step.Open && controller.trouble != null -> "trouble ${step.app.key} ${controller.trouble}"
+            step is Step.Volume -> "volume"
             step is Step.Open && matcher.heard.isNotEmpty() -> "next ${step.app.key}"
             checking != null -> "check ${checking.key} ${matcher.gains[checking.key]}"
             step == Step.Done -> "done"
@@ -54,7 +55,10 @@ class MatchPrompt(private val context: Context) {
             .setCategory(Notification.CATEGORY_STATUS)
         when {
             step is Step.Listening -> builder.setContentTitle(context.getString(R.string.match_listening, step.app.label))
-                .setContentText(context.getString(R.string.match_keep_playing))
+                .setContentText(context.getString(if (step.app == matcher.baseline) R.string.match_baseline_playing else R.string.match_keep_playing))
+            step is Step.Volume -> builder.setContentTitle(context.getString(R.string.match_volume_title))
+                .setContentText(context.getString(R.string.match_volume_prompt, step.app.label))
+                .addAction(action(context.getString(R.string.match_volume_ok), service(GainService.ACTION_VOLUME_OK)))
             step is Step.Open && controller.trouble != null -> {
                 val (title, text) = troubleText(context, controller, step.app)
                 builder.setContentTitle(title).setContentText(text).setStyle(Notification.BigTextStyle().bigText(text))

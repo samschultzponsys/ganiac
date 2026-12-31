@@ -26,7 +26,7 @@ grep -q "OK (1 test)" results/match.txt
 adb shell am instrument -w -e class $pkg.PinOnDeviceTest $runner | tee results/pin.txt
 grep -q "OK (1 test)" results/pin.txt
 
-# The wizard turned the loud app down and the quiet one up. Both must measure the same whenever Gainiac works,
+# The wizard matched the quiet app to the loud one. Both must measure the same whenever Gainiac works,
 # and 9 dB apart when it does not. The fixture logs its level in hundredths of a dB.
 rms() {
   adb shell am force-stop com.spazcat.gainiac.tone; adb shell am force-stop com.spazcat.gainiac.tone.quiet

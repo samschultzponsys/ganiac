@@ -12,7 +12,6 @@ import com.spazcat.gainiac.Screen.shot
 import com.spazcat.gainiac.Screen.waitFor
 import com.spazcat.gainiac.calibrate.Step
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import java.io.File
@@ -48,6 +47,9 @@ class MatchOnDeviceTest {
         press("Quiet app")
         shot("5-wizard-choose")
         press("Next")
+        see("Which app should the others match?")
+        shot("5-wizard-baseline")
+        press("Loud app")
         see("Play something in Loud app")
         shot("5-wizard-open")
 
@@ -55,8 +57,15 @@ class MatchOnDeviceTest {
         waitFor("a reading of the loud app", 40) { ((matcher?.step as? Step.Listening)?.progress ?: 0f) > 0.2f }
         shot("6-wizard-listening-popup")
         volume(high / 2) // turning the volume halfway through must not matter
-        waitFor("the loud app to be done", 60) { matcher?.heard?.containsKey(LOUD) == true }
-        shot("6-wizard-next-popup")
+        waitFor("the volume question", 60) { matcher?.step is Step.Volume }
+        shot("6-wizard-volume-popup")
+        show(MatchActivity::class.java)
+        see("Is the volume right?")
+        shot("6-wizard-volume")
+        // The same intent the button on the pop-up sends.
+        main { app.startService(Intent(app, GainService::class.java).setAction(GainService.ACTION_VOLUME_OK)) }
+        waitFor("the next app") { matcher?.step == Step.Open(com.spazcat.gainiac.calibrate.MatchApp(QUIET, "Quiet app")) }
+        assertEquals("Gainiac must not touch the volume", high / 2, audio.getStreamVolume(AudioManager.STREAM_MUSIC))
 
         shell("am force-stop $LOUD")
         show(MatchActivity::class.java)
@@ -65,13 +74,14 @@ class MatchOnDeviceTest {
         shot("7-wizard-done-popup")
         val gains = matcher!!.gains.toMap()
         File(Screen.out, "match-report.txt").writeText("heard ${matcher!!.heard}\ngains $gains\n")
-        assertEquals("$gains ${matcher!!.heard}", 9, gains.getValue(QUIET) - gains.getValue(LOUD))
-        assertTrue("one goes down and one goes up: $gains", gains.getValue(LOUD) < 0 && gains.getValue(QUIET) > 0)
+        assertEquals("${matcher!!.heard}", mapOf(LOUD to 0, QUIET to 9), gains)
+        volume(high)
 
         show(MatchActivity::class.java)
         see("Your apps are matched")
         see("Made louder")
-        see("Made quieter")
+        see("The others match this one")
+        see("The volume has changed since you set it. To compare fairly, turn it back to ${high / 2} (it is now $high).")
         shot("8-wizard-result")
         waitFor("saving") { Prefs(app).settings.apps.mapValues { it.value.gainDb } == gains && Prefs(app).settings.apps.values.all { it.enabled } }
 
@@ -90,6 +100,7 @@ class MatchOnDeviceTest {
         // Cancelling a second round puts the levels back.
         show(MatchActivity::class.java)
         press("Next")
+        press("Quiet app")
         waitFor("a second round") { matcher != null && app.engine.state.controls.values.all { it.gainDb == 0 } }
         press("Cancel")
         waitFor("the levels to come back") { app.engine.state.controls.mapValues { it.value.gainDb } == gains }

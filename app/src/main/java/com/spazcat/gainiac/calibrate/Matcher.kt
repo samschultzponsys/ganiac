@@ -15,18 +15,24 @@ sealed interface Step {
     /** [progress] stays 0 while the sound is still settling. */
     data class Listening(val app: MatchApp, val progress: Float) : Step
 
+    /** The baseline was heard. Waiting for the user to say that the volume is where they like it. */
+    data class Volume(val app: MatchApp) : Step
+
     /** Every app has its gain. */
     data object Done : Step
 }
 
 /**
- * Listens to each app once, then brings them all to one loudness: loud apps go down, quiet apps go up.
+ * Listens to the [baseline] first, then to every other app, and turns those up or down to match it. The baseline
+ * itself is never changed. Without [listen], every app is left to be set by ear.
  * No Android calls. [setGain] is called whenever an app should be heard at a given gain.
  */
-class Matcher(val apps: List<MatchApp>, private val setGain: (MatchApp, Int) -> Unit) {
+class Matcher(apps: List<MatchApp>, val baseline: MatchApp, listen: Boolean = true, private val setGain: (MatchApp, Int) -> Unit) {
+    val apps = listOf(baseline) + (apps - baseline)
+
     /** What was heard of each finished app. Null means it could not be measured, so its gain is set by ear. */
     val heard = linkedMapOf<String, Reading?>()
-    val gains = apps.associateTo(linkedMapOf()) { it.key to 0 }
+    val gains = this.apps.associateTo(linkedMapOf()) { it.key to 0 }
 
     private var averager = LevelAverager()
     private var firstPlaying = emptyMap<String, Long>()
@@ -38,8 +44,13 @@ class Matcher(val apps: List<MatchApp>, private val setGain: (MatchApp, Int) -> 
 
     init {
         // Every app is measured without gain, so readings compare whatever order the ROM runs effects in.
-        apps.forEach { setGain(it, 0) }
-        next()
+        this.apps.forEach { setGain(it, 0) }
+        if (listen) {
+            next()
+        } else {
+            this.apps.forEach { heard[it.key] = null }
+            step = Step.Volume(baseline)
+        }
     }
 
     private fun next() {
@@ -53,7 +64,7 @@ class Matcher(val apps: List<MatchApp>, private val setGain: (MatchApp, Int) -> 
         when (val s = step) {
             is Step.Open -> apps
                 // Ignore blips such as a preview in a menu: an app has to keep playing for a moment.
-                .filter { it.key !in heard && now - (firstPlaying[it.key] ?: now) >= START_MS }
+                .filter { it.key !in heard && (it == baseline || baseline.key in heard) && now - (firstPlaying[it.key] ?: now) >= START_MS }
                 .maxByOrNull { firstPlaying.getValue(it.key) } // the one opened last
                 ?.let {
                     averager = LevelAverager()
@@ -73,13 +84,20 @@ class Matcher(val apps: List<MatchApp>, private val setGain: (MatchApp, Int) -> 
                 }
             }
 
-            Step.Done -> Unit
+            is Step.Volume, Step.Done -> Unit
         }
     }
 
     private fun done(app: MatchApp, reading: Reading?) {
         heard[app.key] = reading
-        next()
+        if (app == baseline) step = Step.Volume(app) else next()
+    }
+
+    /** The user likes the volume as it is. */
+    fun acceptVolume() {
+        if (step !is Step.Volume) return
+        // With nothing to compare to, listening to the rest is pointless.
+        if (heard[baseline.key] == null) finish() else next()
     }
 
     /** Leaves the current app to be set by ear. */
@@ -87,24 +105,21 @@ class Matcher(val apps: List<MatchApp>, private val setGain: (MatchApp, Int) -> 
         when (val s = step) {
             is Step.Open -> done(s.app, null)
             is Step.Listening -> done(s.app, null)
-            Step.Done -> Unit
+            is Step.Volume, Step.Done -> Unit
         }
     }
 
     private fun finish() {
-        val levels = heard.mapNotNull { (key, reading) -> reading?.let { key to it } }.toMap()
-        if (levels.size > 1) {
-            val loudest = levels.values.maxOf { it.rmsDb }
-            val quietest = levels.values.minOf { it.rmsDb }
-            // Meet in the middle, but lower if a boosted app's peaks would then lean hard on the limiter.
-            val target = minOf((loudest + quietest) / 2, levels.values.minOf { LIMIT_DB - (it.peakDb - it.rmsDb) })
-            // Rounding the loudest app first keeps the differences between apps exact.
-            val rounded = loudest + clamp((target - loudest).roundToInt())
-            levels.forEach { (key, reading) -> gains[key] = clamp((rounded - reading.rmsDb).roundToInt()) }
+        val target = heard[baseline.key]?.rmsDb
+        if (target != null) {
+            for (app in apps - baseline) heard[app.key]?.let { gains[app.key] = clamp((target - it.rmsDb).roundToInt()) }
         }
         step = Step.Done
         apps.forEach { setGain(it, gains.getValue(it.key)) }
     }
+
+    /** Apps boosted so far that the limiter will often have to hold back their loud moments. */
+    fun squashed() = apps.filter { app -> heard[app.key]?.let { it.peakDb + gains.getValue(app.key) > LIMIT_DB } == true && gains.getValue(app.key) > 0 }
 
     /** Fine-tuning by ear, once everything is measured. */
     fun nudge(key: String, by: Int) {

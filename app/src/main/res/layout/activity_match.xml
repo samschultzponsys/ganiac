@@ -22,6 +22,18 @@
                 <Button android:id="@+id/match_allow" style="@style/BigButton" android:text="@string/match_allow" />
                 <Button android:id="@+id/match_by_ear" style="@style/BarButton" android:text="@string/match_by_ear" />
             </LinearLayout>
+            <LinearLayout android:id="@+id/page_baseline" style="@style/Card" android:visibility="gone">
+                <TextView style="@style/Title" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/match_baseline_title" />
+                <TextView style="@style/Body" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="6dp" android:text="@string/match_baseline_text" />
+                <LinearLayout android:id="@+id/match_baselines" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" />
+                <Button android:id="@+id/match_baseline_back" style="@style/BarButton" android:text="@string/back" />
+            </LinearLayout>
+            <LinearLayout android:id="@+id/page_volume" style="@style/Card" android:visibility="gone">
+                <TextView style="@style/Title" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/match_volume_title" />
+                <TextView android:id="@+id/match_volume_text" style="@style/Body" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="6dp" android:text="@string/match_volume_text" />
+                <Button android:id="@+id/match_volume_ok" style="@style/BigButton" android:text="@string/match_volume_ok" />
+                <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal"><Button android:id="@+id/match_volume_open" style="@style/BarButton" android:text="@string/match_volume_open" /><Button android:id="@+id/match_volume_cancel" style="@style/BarButton" android:text="@string/match_cancel" /></LinearLayout>
+            </LinearLayout>
             <LinearLayout android:id="@+id/page_listen" style="@style/Card" android:visibility="gone">
                 <TextView android:id="@+id/match_count" style="@style/Dim" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="6dp" />
                 <ImageView android:id="@+id/match_icon" android:layout_width="72dp" android:layout_height="72dp" android:layout_marginTop="8dp" android:layout_marginBottom="8dp" android:importantForAccessibility="no" />
@@ -36,6 +48,7 @@
             <LinearLayout android:id="@+id/page_result" style="@style/Card" android:visibility="gone">
                 <TextView android:id="@+id/match_result_title" style="@style/Title" android:layout_width="match_parent" android:layout_height="wrap_content" />
                 <TextView android:id="@+id/match_result_text" style="@style/Body" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="6dp" />
+                <TextView android:id="@+id/match_notes" style="@style/Body" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:textColor="@color/warning" android:visibility="gone" />
                 <LinearLayout android:id="@+id/match_results" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" />
                 <Button android:id="@+id/match_finish" style="@style/BigButton" android:text="@string/match_finish" />
                 <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal"><Button android:id="@+id/match_again" style="@style/BarButton" android:text="@string/match_again" /><Button android:id="@+id/match_undo" style="@style/BarButton" android:text="@string/match_undo" /></LinearLayout>

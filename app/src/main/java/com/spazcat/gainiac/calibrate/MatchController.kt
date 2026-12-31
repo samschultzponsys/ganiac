@@ -104,28 +104,39 @@ class MatchController(private val context: Context, private val engine: GainEngi
 
     private fun changed() = listeners.toList().forEach { it() }
 
-    /** [byEar] goes straight to the result, with every app at 0 dB. */
-    fun start(apps: List<MatchApp>, byEar: Boolean = false) {
+    /** The media volume when the user said it was right. Only ever read, never set. */
+    private var likedVolume: Int? = null
+
+    /** The volume to go back to, as "wanted to now", if it was changed since. Null if Android cannot tell. */
+    val volumeMoved: Pair<Int, Int>?
+        get() = likedVolume?.let { it to audio.getStreamVolume(AudioManager.STREAM_MUSIC) }?.takeIf { it.first != it.second }
+
+    /** With [byEar] nothing is measured. */
+    fun start(apps: List<MatchApp>, baseline: MatchApp, byEar: Boolean = false) {
         cancel()
-        AppLog.add("Matching ${apps.joinToString { it.key }}${if (byEar) " by ear" else ""}")
+        AppLog.add("Matching ${apps.joinToString { it.key }} to ${baseline.key}${if (byEar) " by ear" else ""}")
         before = engine.state.controls
         engineOffSince = SystemClock.elapsedRealtime()
         waitingFor = null
         trouble = null
         // Only tried out at first. It is saved once every app is done.
-        val m = Matcher(apps) { app, gain -> engine.setControl(app.key, AppControl(true, gain), save = matcher?.step == Step.Done) }
+        val m = Matcher(apps, baseline, listen = !byEar) { app, gain -> engine.setControl(app.key, AppControl(true, gain), save = matcher?.step == Step.Done) }
         matcher = m
-        if (byEar) {
-            repeat(apps.size) { m.skip() }
-            measured(m)
-        } else {
-            tick.run()
-        }
+        likedVolume = null
+        tick.run()
     }
 
     fun skip() {
         val m = matcher ?: return
         m.skip()
+        if (m.step == Step.Done) measured(m) else changed()
+    }
+
+    fun acceptVolume() {
+        val m = matcher ?: return
+        likedVolume = audio.getStreamVolume(AudioManager.STREAM_MUSIC)
+        AppLog.add("Baseline ${m.baseline.key} heard ${m.heard[m.baseline.key]} at volume $likedVolume")
+        m.acceptVolume()
         if (m.step == Step.Done) measured(m) else changed()
     }
 

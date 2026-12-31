@@ -110,7 +110,7 @@
     <string name="match">Match my apps</string>
     <string name="match_channel">Matching wizard</string>
     <string name="match_title">Make your apps equally loud</string>
-    <string name="welcome_text">Play something in each app, one after the other. Gainiac listens and does the rest: loud apps go down, quiet apps go up.</string>
+    <string name="welcome_text">Pick the app that sounds right to you, then play something in each of the others. Gainiac turns them up or down to match it.</string>
     <string name="welcome_start">Start</string>
     <string name="match_choose_title">Which apps do you use?</string>
     <string name="match_choose_text">Tick the ones that should be equally loud.</string>
@@ -124,10 +124,22 @@
     <string name="match_by_ear">Set levels by ear instead</string>
     <string name="match_count">App %1$d of %2$d</string>
     <string name="match_open_title">Play something in %1$s</string>
-    <string name="match_open_text">Pick something you would normally play. Any volume is fine. A message tells you when to go on.</string>
+    <string name="match_open_text">Pick something you would normally play, and leave the volume where it is. A message tells you when to go on.</string>
     <string name="match_open">Open %1$s</string>
     <string name="match_listening">Listening to %1$s</string>
     <string name="match_keep_playing">Keep it playing for about 20 seconds.</string>
+    <string name="match_baseline_title">Which app should the others match?</string>
+    <string name="match_baseline_text">Pick the one that sounds right to you. It stays exactly as it is.</string>
+    <string name="match_baseline_open">Play something typical and turn the volume to where you like it.</string>
+    <string name="match_baseline_playing">Keep it playing for about 20 seconds. Set the volume to where you like it while you wait.</string>
+    <string name="match_volume_title">Is the volume right?</string>
+    <string name="match_volume_text">Turn it to where %1$s sounds good for everyday listening. Then leave it there while you do the other apps.</string>
+    <string name="match_volume_prompt">Set it to where %1$s sounds good, then tap the button.</string>
+    <string name="match_volume_ok">Volume is good</string>
+    <string name="match_volume_open">Open it again</string>
+    <string name="match_volume_moved">The volume has changed since you set it. To compare fairly, turn it back to %1$d (it is now %2$d).</string>
+    <string name="match_squashed">%1$s needed a big boost, so its loudest moments may sound flat. If you notice that, start over and match to a quieter app.</string>
+    <string name="match_is_baseline">The others match this one</string>
     <string name="match_trouble_title">Gainiac cannot hear %1$s</string>
     <string name="match_trouble_permission">Gainiac is missing the DUMP permission, so Android does not show it which app is playing. The main screen shows how to grant it.</string>
     <string name="match_trouble_other">It hears %1$s instead. Go back and choose that app, or skip this one.</string>
@@ -137,11 +149,11 @@
     <string name="match_next_title">Got it. Next: %1$s</string>
     <string name="match_next_text">Open it and play something.</string>
     <string name="match_done_title">Your apps are matched</string>
-    <string name="match_done_text">The levels are saved and always used from now on. To check one, tap Listen. If it is still too loud or too quiet, use − and +.</string>
+    <string name="match_done_text">They now sound as loud as %1$s. The levels are saved and always used from now on. To check one, tap Listen. If it is still too loud or too quiet, use − and +.</string>
     <string name="match_done_prompt">You can stop here, or see what changed.</string>
     <string name="match_see">See what changed</string>
     <string name="match_ear_title">Set your levels by ear</string>
-    <string name="match_ear_text">Gainiac could not listen to enough apps to compare them. Tap Listen to open an app, then make it louder or quieter until it matches the others.</string>
+    <string name="match_ear_text">Tap Listen to open an app, then make it louder or quieter until it matches %1$s.</string>
     <string name="match_up">Made louder</string>
     <string name="match_down">Made quieter</string>
     <string name="match_same">Not changed</string>
@@ -159,7 +171,7 @@
 
     <string name="help">How to use Gainiac</string>
     <string name="help_match_title">1.  Tap “Match my apps”</string>
-    <string name="help_match">Tick your apps, then play something in each one when asked. Gainiac makes them equally loud. You only do this once.</string>
+    <string name="help_match">Tick your apps and pick the one that sounds right. Play something in it and set the volume to where you like it. Then play something in each of the others, and Gainiac matches them to it. You only do this once.</string>
     <string name="help_adjust_title">2.  Still not right? Use − and +</string>
     <string name="help_adjust">On the main screen, − makes an app quieter and + makes it louder. You can go below or above 0.</string>
     <string name="help_forget_title">3.  Forget about it</string>

@@ -66,6 +66,7 @@ class GainService : Service() {
                 // Fade out first; onDestroy then has nothing left to release.
                 engine.stop { if (!Prefs(this).active) stopSelf() else engine.start() }
             }
+            ACTION_VOLUME_OK -> matching.acceptVolume()
             ACTION_LOUDER -> matching.checking?.let { matching.nudge(it.key, 1) }
             ACTION_QUIETER -> matching.checking?.let { matching.nudge(it.key, -1) }
             else -> if (Prefs(this).active) engine.start() else stopSelf()
@@ -165,6 +166,7 @@ class GainService : Service() {
         /** True while the service exists in this process. */
         var running = false
             private set
+        const val ACTION_VOLUME_OK = "com.spazcat.gainiac.VOLUME_OK"
         const val ACTION_LOUDER = "com.spazcat.gainiac.LOUDER"
         const val ACTION_QUIETER = "com.spazcat.gainiac.QUIETER"
 
